@@ -250,9 +250,7 @@
     // =========================================================
     // IMPORTANT: REPLACE WITH YOUR DEPLOYED APPS SCRIPT WEB APP URL
     // =========================================================
-    const API_URL = "<?= ScriptApp.getService().getUrl() ?>".startsWith("http")
-      ? "<?= ScriptApp.getService().getUrl() ?>"
-      : "YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+const API_URL = "https://script.google.com/macros/s/APNA_EXACT_DEPLOYMENT_ID/exec";
 
     let authToken = localStorage.getItem("edlv_token") || "";
     let currentUser = JSON.parse(localStorage.getItem("edlv_user") || "null");
