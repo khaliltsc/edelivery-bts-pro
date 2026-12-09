@@ -3,35 +3,35 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>eDelivery BTS Pro Master v13.1</title>
+  <title>eDelivery BTS Pro Master v14.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
-    body { background-color: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+    body { background-color: #090d16; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
     .scan-flash-success { animation: flashGreen 0.45s ease-out; }
     .scan-flash-error { animation: flashRed 0.45s ease-out; }
     .scan-flash-warn { animation: flashAmber 0.45s ease-out; }
     @keyframes flashGreen { 0% { background-color: rgba(34,197,94,0.45); } 100% { background-color: transparent; } }
     @keyframes flashRed { 0% { background-color: rgba(239,68,68,0.45); } 100% { background-color: transparent; } }
     @keyframes flashAmber { 0% { background-color: rgba(245,158,11,0.45); } 100% { background-color: transparent; } }
-    #reader video, #daReader video { width: 100% !important; border-radius: 0.75rem; object-fit: cover; }
+    #reader video { width: 100% !important; border-radius: 0.75rem; object-fit: cover; }
     .admin-only, .master-only { display: none; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
   <!-- TOP NAVBAR -->
-  <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
+  <header class="bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
     <div class="flex items-center gap-2.5">
-      <div class="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-950">eD</div>
+      <div class="w-9 h-9 rounded-xl bg-emerald-500 flex items-center justify-center font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20">eD</div>
       <div>
-        <h1 class="font-bold text-base leading-tight">eDelivery BTS Pro Master</h1>
-        <p id="userBadge" class="text-xs text-slate-400">Login Required</p>
+        <h1 class="font-bold text-base leading-tight tracking-tight">eDelivery BTS Pro Master</h1>
+        <p id="userBadge" class="text-xs text-slate-400">Authentication Required</p>
       </div>
     </div>
     <div class="flex items-center gap-2">
-      <span id="netStatus" class="hidden sm:inline-block px-2 py-0.5 text-[10px] font-semibold rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">API v13.1 READY</span>
+      <span class="hidden sm:inline-block px-2.5 py-1 text-[10px] font-bold rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">v14.0 ENTERPRISE</span>
       <button id="logoutBtn" onclick="logout()" class="hidden px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700">Logout</button>
     </div>
   </header>
@@ -41,16 +41,16 @@
     <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl">
       <div class="text-center mb-6">
         <h2 class="text-xl font-bold">Station Hub Login</h2>
-        <p class="text-xs text-slate-400 mt-1">Master Admin, Sub-Admin, Scanner & DA Access</p>
+        <p class="text-xs text-slate-400 mt-1">Master Admin, Station Admin, Scanner & DA Portal</p>
       </div>
       <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
         <div>
-          <label class="block text-xs font-medium text-slate-400 mb-1">Username / Driver ID</label>
-          <input id="loginUser" type="text" required autocomplete="username" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-emerald-500" />
+          <label class="block text-xs font-medium text-slate-400 mb-1">Username / Associate ID</label>
+          <input id="loginUser" type="text" required autocomplete="username" placeholder="e.g. master" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-emerald-500" />
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-400 mb-1">Password</label>
-          <input id="loginPass" type="password" required autocomplete="current-password" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-emerald-500" />
+          <input id="loginPass" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-emerald-500" />
         </div>
         <div id="loginError" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-2.5"></div>
         <button id="loginBtn" type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">Unlock System</button>
@@ -59,46 +59,111 @@
   </main>
 
   <!-- MAIN APP CONTAINER (MASTER ADMIN, SUB-ADMIN & SCANNER) -->
-  <div id="appView" class="hidden flex-1 flex flex-col max-w-6xl w-full mx-auto p-3 sm:p-5 gap-4">
+  <div id="appView" class="hidden flex-1 flex flex-col max-w-7xl w-full mx-auto p-3 sm:p-5 gap-4">
 
-    <!-- MASTER ADMIN STATION FILTER BAR -->
-    <div class="master-only bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
-      <span class="text-xs font-semibold text-slate-300">Active Station Scope:</span>
-      <select id="globalStationFilter" onchange="applyStationFilter()" class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white">
-        <option value="ALL">All Stations (Combined)</option>
-      </select>
+    <!-- GLOBAL FILTER BAR: STATION + DATE SELECTOR -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="master-only flex items-center gap-2">
+          <span class="text-xs font-semibold text-slate-400">Station:</span>
+          <select id="globalStationFilter" onchange="applyFilters()" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-semibold text-white">
+            <option value="ALL">All Stations (Combined)</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold text-slate-400">Date Filter:</span>
+          <select id="quickDateSelect" onchange="handleQuickDateChange()" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-semibold text-emerald-400">
+            <option value="ALL">All Dates (Historical + Today)</option>
+            <option value="TODAY">Today Only</option>
+          </select>
+          <input id="customDateInput" type="date" onchange="handleCustomDateChange()" class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="activeFilterBadge" class="text-[11px] text-slate-400 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">Showing: All Data</span>
+        <button onclick="fetchDashboardData()" class="px-3 py-1.5 rounded-xl bg-sky-500/15 text-sky-400 border border-sky-500/30 text-xs font-bold hover:bg-sky-500/25">↻ Sync Data</button>
+      </div>
     </div>
 
-    <!-- KPI CARDS -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
-        <p class="text-xs text-slate-400">MPD Manifested</p>
-        <p id="kpiTotal" class="text-2xl font-bold mt-1">0</p>
+    <!-- EXECUTIVE KPI CARDS (5 METRICS) -->
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
+        <p class="text-[11px] font-medium text-slate-400">Total Manifested</p>
+        <p id="kpiTotal" class="text-2xl font-extrabold text-white mt-1">0</p>
+        <p id="kpiTotalAmt" class="text-[11px] text-slate-500 mt-0.5">₹0</p>
       </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
-        <p class="text-xs text-emerald-400">BTS Completed</p>
-        <p id="kpiBts" class="text-2xl font-bold text-emerald-400 mt-1">0</p>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
+        <p class="text-[11px] font-medium text-emerald-400">BTS Verified</p>
+        <p id="kpiBts" class="text-2xl font-extrabold text-emerald-400 mt-1">0</p>
+        <p id="kpiCompletionPct" class="text-[11px] text-emerald-500/80 mt-0.5">0% Done</p>
       </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
-        <p class="text-xs text-amber-400">Fallback Resolved</p>
-        <p id="kpiFallback" class="text-2xl font-bold text-amber-400 mt-1">0</p>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
+        <p class="text-[11px] font-medium text-sky-400">DA Photo Proofs</p>
+        <p id="kpiPhotos" class="text-2xl font-extrabold text-sky-400 mt-1">0</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">Field Handovers</p>
       </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
-        <p class="text-xs text-red-400">Pending BTS</p>
-        <p id="kpiPending" class="text-2xl font-bold text-red-400 mt-1">0</p>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
+        <p class="text-[11px] font-medium text-amber-400">Fallback Resolved</p>
+        <p id="kpiFallback" class="text-2xl font-extrabold text-amber-400 mt-1">0</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">Square QR Scans</p>
+      </div>
+      <div class="col-span-2 sm:col-span-1 bg-slate-900 border border-red-500/30 rounded-2xl p-3.5">
+        <p class="text-[11px] font-medium text-red-400">Pending BTS</p>
+        <p id="kpiPending" class="text-2xl font-extrabold text-red-400 mt-1">0</p>
+        <p id="kpiPendingAmt" class="text-[11px] font-semibold text-red-300 mt-0.5">Risk: ₹0</p>
       </div>
     </div>
 
     <!-- NAVIGATION TABS -->
-    <div class="flex flex-wrap gap-2 border-b border-slate-800 pb-2">
-      <button onclick="switchTab('scanner')" id="tab-scanner" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950">📷 Live Scanner</button>
-      <button onclick="switchTab('pending')" id="tab-pending" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">⏳ Pending & Audit</button>
-      <button onclick="switchTab('daLogs')" id="tab-daLogs" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">📸 DA Photo Proofs</button>
-      <button onclick="switchTab('admin')" id="tab-admin" class="admin-only tab-btn px-3.5 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">⚙️ Management</button>
+    <div class="flex flex-wrap gap-2 border-b border-slate-800 pb-2.5">
+      <button onclick="switchTab('reports')" id="tab-reports" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950">📊 Associate & Station Reports</button>
+      <button onclick="switchTab('scanner')" id="tab-scanner" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">📷 Live Scanner</button>
+      <button onclick="switchTab('pending')" id="tab-pending" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">⏳ Pending & All Parcels</button>
+      <button onclick="switchTab('daLogs')" id="tab-daLogs" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">📸 DA Photo Proofs</button>
+      <button onclick="switchTab('admin')" id="tab-admin" class="admin-only tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">⚙️ Stations, Users & MPD</button>
     </div>
 
+    <!-- TAB 0: COMPLETE ASSOCIATE & STATION ANALYTICS REPORTS -->
+    <section id="sec-reports" class="space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h3 class="font-bold text-sm text-white">Associate (DA) Wise BTS Performance Report</h3>
+            <p class="text-[11px] text-slate-400">Complete breakdown of Assigned, BTS Done, Photo Proof, Pending Count & Financial Risk</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <input id="daReportSearch" oninput="renderAssociateReport()" type="text" placeholder="Search DA Name or ID..." class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+            <button onclick="exportAssociateReportExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold hover:bg-emerald-500/30">⬇ Export DA Report (.xlsx)</button>
+            <button onclick="exportFullManifestExcel()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs font-bold hover:bg-sky-500/30">⬇ Export Full Data (.xlsx)</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto max-h-[460px]">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-950 text-slate-400 sticky top-0">
+              <tr>
+                <th class="p-2.5">Station</th>
+                <th class="p-2.5">Associate Name</th>
+                <th class="p-2.5">Associate ID</th>
+                <th class="p-2.5 text-center">Assigned</th>
+                <th class="p-2.5 text-center text-emerald-400">BTS Done</th>
+                <th class="p-2.5 text-center text-sky-400">Photo Proof</th>
+                <th class="p-2.5 text-center text-amber-400">Fallback</th>
+                <th class="p-2.5 text-center text-red-400">Pending</th>
+                <th class="p-2.5 text-right text-red-300">Pending Value</th>
+                <th class="p-2.5 text-center">Performance</th>
+              </tr>
+            </thead>
+            <tbody id="associateReportBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- TAB 1: LIVE SCANNER -->
-    <section id="sec-scanner" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <section id="sec-scanner" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div id="scannerCard" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
         <div class="flex items-center justify-between">
           <h3 class="font-bold text-sm">Automated Barcode / QR Scanner</h3>
@@ -120,32 +185,41 @@
 
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
         <div class="flex justify-between items-center">
-          <h3 class="font-bold text-sm">Live Station Scan Feed</h3>
-          <button onclick="fetchDashboardData()" class="text-xs text-sky-400 hover:underline">Refresh</button>
+          <h3 class="font-bold text-sm">Station Scan Feed</h3>
+          <span id="scanFeedCount" class="text-xs text-slate-400">0 scans</span>
         </div>
         <div id="recentLogsList" class="space-y-2 max-h-[420px] overflow-y-auto text-xs"></div>
       </div>
     </section>
 
-    <!-- TAB 2: PENDING PARCELS -->
+    <!-- TAB 2: PENDING & ALL PARCELS -->
     <section id="sec-pending" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
       <div class="flex flex-wrap justify-between items-center gap-2">
-        <h3 class="font-bold text-sm">Pending BTS Parcels</h3>
         <div class="flex items-center gap-2">
-          <input id="pendingSearchInput" oninput="renderPendingTable()" type="text" placeholder="Filter AWB / DA / Seller..." class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
-          <button onclick="exportPendingExcel()" class="px-3 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs font-semibold">Export Excel</button>
-          <span id="pendingTotalValBadge" class="text-xs font-bold text-red-400 bg-red-500/10 px-2.5 py-1.5 rounded-lg">Pending: ₹0</span>
+          <h3 class="font-bold text-sm">Parcel Manifest & Audit</h3>
+          <select id="parcelStatusFilter" onchange="renderPendingTable()" class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+            <option value="PENDING">Pending BTS Only</option>
+            <option value="ALL">All Parcels (Done + Pending)</option>
+            <option value="DONE">Completed Only</option>
+          </select>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="pendingSearchInput" oninput="renderPendingTable()" type="text" placeholder="Filter AWB / DA / Seller..." class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+          <button onclick="exportPendingExcel()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs font-bold">⬇ Export Filtered (.xlsx)</button>
+          <span id="pendingTotalValBadge" class="text-xs font-bold text-red-400 bg-red-500/10 px-2.5 py-1.5 rounded-xl">Pending: ₹0</span>
         </div>
       </div>
       <div class="overflow-x-auto max-h-[460px]">
         <table class="w-full text-left text-xs">
           <thead class="bg-slate-950 text-slate-400 sticky top-0">
             <tr>
+              <th class="p-2.5">Date</th>
               <th class="p-2.5">Station</th>
               <th class="p-2.5">Tracking ID</th>
               <th class="p-2.5">Associate</th>
               <th class="p-2.5">Seller</th>
-              <th class="p-2.5">Amount</th>
+              <th class="p-2.5">Status</th>
+              <th class="p-2.5 text-right">Amount</th>
             </tr>
           </thead>
           <tbody id="pendingTableBody" class="divide-y divide-slate-800/70"></tbody>
@@ -157,51 +231,87 @@
     <section id="sec-daLogs" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
       <div class="flex justify-between items-center">
         <h3 class="font-bold text-sm">DA Handover & Pickup Photo Proofs</h3>
-        <button onclick="fetchDashboardData()" class="text-xs text-sky-400 hover:underline">Refresh</button>
+        <span id="photoLogsCount" class="text-xs text-slate-400">0 proofs</span>
       </div>
       <div id="photoLogsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
     </section>
 
-    <!-- TAB 4: ADMIN MANAGEMENT -->
-    <section id="sec-admin" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-4">
-      <!-- 1. UPLOAD MPD -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <h3 class="font-bold text-sm text-emerald-400">1. Upload Daily Manifest (MPD)</h3>
-        <p class="text-[11px] text-slate-400">Upload Excel (.xlsx/.xls) or CSV with TrackingID, AssociateName, AssociateID, SellerName, Address, Amount.</p>
-        <select id="mpdStationSelect" class="master-only w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"></select>
-        <input id="mpdFileInput" type="file" accept=".xlsx,.xls,.csv" class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-800 file:text-white" />
-        <button id="uploadMpdBtn" onclick="processMPDUpload()" class="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">Upload & Sync MPD</button>
-        <div id="mpdStatusMsg" class="text-xs text-slate-400"></div>
+    <!-- TAB 4: MANAGEMENT (STATIONS, USERS & MPD) -->
+    <section id="sec-admin" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- 1. REGISTER STATION (MASTER ADMIN ONLY) -->
+        <div class="master-only bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <h3 class="font-bold text-sm text-amber-400">1. Create New Station Hub</h3>
+          <p class="text-[11px] text-slate-400">Sirf Station Name daalein—Google Sheet, Tabs, aur Drive Photo Folder system khud banayega.</p>
+          <form onsubmit="handleRegisterStationSubmit(event)" class="space-y-2.5">
+            <input id="newStationName" type="text" placeholder="Station Name (e.g. STXA-PND)" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white" />
+            <button id="regStationBtn" type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">Auto-Create Station Hub</button>
+          </form>
+          <div id="regStationMsg" class="text-xs text-slate-400"></div>
+        </div>
+
+        <!-- 2. CREATE USER (ROLE-RESTRICTED: Master -> SubAdmin/Scanner/DA; SubAdmin -> Scanner/DA) -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <h3 class="font-bold text-sm text-sky-400">2. Add Staff / Associate Account</h3>
+          <p id="roleCreatorHint" class="text-[11px] text-slate-400">Dashboard se hi ID-Password banayein (Sheet mein kuch nahi bharna).</p>
+          <form onsubmit="handleCreateUserSubmit(event)" class="space-y-2.5">
+            <input id="newUserFullName" type="text" placeholder="Full Name (e.g. Rajesh Patel)" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white" />
+            <input id="newUserAssocId" type="text" placeholder="Associate / Staff ID (e.g. DA104)" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white uppercase" />
+            <input id="newUsername" type="text" placeholder="Login Username" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white" />
+            <input id="newPassword" type="text" placeholder="Login Password" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white" />
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Select Role:</label>
+              <select id="newUserRole" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-semibold">
+                <option value="DA">Delivery Associate (DA)</option>
+                <option value="Scanner">Scanner Operator Only</option>
+                <option value="SubAdmin" class="master-only">Station Admin (Sub-Admin)</option>
+              </select>
+            </div>
+            <div class="master-only">
+              <label class="block text-[10px] text-slate-400 mb-1">Assign Station:</label>
+              <select id="newUserStation" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"></select>
+            </div>
+            <button id="createUserBtn" type="submit" class="w-full py-2.5 rounded-xl bg-sky-500 text-slate-950 font-bold text-xs">Create Account</button>
+          </form>
+          <div id="createUserMsg" class="text-xs text-slate-400"></div>
+        </div>
+
+        <!-- 3. UPLOAD DAILY MPD -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <h3 class="font-bold text-sm text-emerald-400">3. Upload Daily Manifest (MPD)</h3>
+          <p class="text-[11px] text-slate-400">Excel (.xlsx/.xls) ya CSV upload karein—TrackingID, DA Name, DA ID, Seller, Amount auto-map hoga.</p>
+          <select id="mpdStationSelect" class="master-only w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"></select>
+          <input id="mpdFileInput" type="file" accept=".xlsx,.xls,.csv" class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-800 file:text-white" />
+          <button id="uploadMpdBtn" onclick="processMPDUpload()" class="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">Upload & Sync MPD</button>
+          <div id="mpdStatusMsg" class="text-xs text-slate-400"></div>
+        </div>
       </div>
 
-      <!-- 2. CREATE USER / DA -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <h3 class="font-bold text-sm text-sky-400">2. Create Staff / DA Account</h3>
-        <form onsubmit="handleCreateUserSubmit(event)" class="space-y-2.5">
-          <input id="newUserFullName" type="text" placeholder="Full Name (e.g. Rajesh Patel)" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white" />
-          <input id="newUserAssocId" type="text" placeholder="Associate ID (e.g. DA104)" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white uppercase" />
-          <input id="newUsername" type="text" placeholder="Login Username" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white" />
-          <input id="newPassword" type="text" placeholder="Password" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white" />
-          <select id="newUserRole" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white">
-            <option value="DA">Delivery Associate (DA)</option>
-            <option value="Scanner">Station Scanner Operator</option>
-            <option value="SubAdmin" class="master-only">Station Sub-Admin</option>
-          </select>
-          <select id="newUserStation" class="master-only w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"></select>
-          <button id="createUserBtn" type="submit" class="w-full py-2.5 rounded-xl bg-sky-500 text-slate-950 font-bold text-xs">Create User</button>
-        </form>
-        <div id="createUserMsg" class="text-xs text-slate-400"></div>
-      </div>
+      <!-- LIVE DIRECTORY: REGISTERED STATIONS & USERS (NO NEED TO OPEN GOOGLE SHEET) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="master-only bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+          <h3 class="font-bold text-sm text-amber-400">Registered Stations Directory</h3>
+          <div class="overflow-x-auto max-h-64">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-950 text-slate-400">
+                <tr><th class="p-2">Station Name</th><th class="p-2">Station ID</th><th class="p-2">Created</th></tr>
+              </thead>
+              <tbody id="stationsDirBody" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </div>
 
-      <!-- 3. REGISTER STATION (MASTER ADMIN ONLY) -->
-      <div class="master-only bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <h3 class="font-bold text-sm text-amber-400">3. Register New Hub Station</h3>
-        <p class="text-[11px] text-slate-400">Creates dedicated Google Sheet & Drive Photo Folder automatically.</p>
-        <form onsubmit="handleRegisterStationSubmit(event)" class="space-y-2.5">
-          <input id="newStationName" type="text" placeholder="Station Name (e.g. Surat_Katargam)" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white" />
-          <button id="regStationBtn" type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">Create Station Hub</button>
-        </form>
-        <div id="regStationMsg" class="text-xs text-slate-400"></div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+          <h3 class="font-bold text-sm text-sky-400">Active Staff & Associates Directory</h3>
+          <div class="overflow-x-auto max-h-64">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-950 text-slate-400">
+                <tr><th class="p-2">Name / User</th><th class="p-2">Role</th><th class="p-2">Station</th><th class="p-2 text-right">Status</th></tr>
+              </thead>
+              <tbody id="usersDirBody" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
   </div>
@@ -256,8 +366,18 @@
       if (savedUser && savedUser.role) currentUser = savedUser;
     } catch (e) {}
 
-    let dashboardCache = { stationsList: [], stats: {}, parcels: [], recentLogs: [], photoLogs: [] };
+    let dashboardCache = {
+      todayDate: "",
+      availableDates: [],
+      stationsList: [],
+      stationsDirectory: [],
+      usersDirectory: [],
+      parcels: [],
+      recentLogs: [],
+      photoLogs: []
+    };
 
+    let selectedDateFilter = "ALL"; // "ALL" | "YYYY-MM-DD"
     let html5QrCode = null;
     let isCameraRunning = false;
     let isScanInFlight = false;
@@ -304,7 +424,7 @@
       try {
         data = JSON.parse(text);
       } catch (e) {
-        throw new Error("Server returned HTML instead of JSON. Check Apps Script Deploy -> 'Who has access: Anyone'.");
+        throw new Error("Server returned HTML instead of JSON. Redeploy Apps Script as 'New version' with 'Anyone' access.");
       }
 
       if (data.unauthorized) {
@@ -338,7 +458,7 @@
           password: document.getElementById("loginPass").value
         });
         if (!res.success || !res.user) {
-          errBox.textContent = res.error || "Backend did not return user profile. Redeploy Apps Script as 'New version'.";
+          errBox.textContent = res.error || "Login failed. Check credentials or redeploy Apps Script.";
           errBox.classList.remove("hidden");
         } else {
           authToken = res.token;
@@ -370,7 +490,7 @@
       document.getElementById("daView").classList.add("hidden");
       document.getElementById("logoutBtn").classList.add("hidden");
       document.getElementById("loginView").classList.remove("hidden");
-      document.getElementById("userBadge").textContent = "Login Required";
+      document.getElementById("userBadge").textContent = "Authentication Required";
     }
 
     function initRoleUI() {
@@ -391,16 +511,25 @@
       document.getElementById("daView").classList.add("hidden");
       document.getElementById("appView").classList.remove("hidden");
 
+      const isAdmin = (currentUser.role === "MasterAdmin" || currentUser.role === "SubAdmin");
+      const isMaster = (currentUser.role === "MasterAdmin");
+
       document.querySelectorAll(".admin-only").forEach(el => {
-        el.style.display = (currentUser.role === "MasterAdmin" || currentUser.role === "SubAdmin") ? "" : "none";
+        el.style.display = isAdmin ? "" : "none";
       });
       document.querySelectorAll(".master-only").forEach(el => {
-        el.style.display = (currentUser.role === "MasterAdmin") ? "" : "none";
+        el.style.display = isMaster ? "" : "none";
       });
+
+      if (currentUser.role === "SubAdmin") {
+        document.getElementById("roleCreatorHint").textContent = `Station Admin Mode (${currentUser.stationId}): Aap sirf Scanner Operator aur DA add kar sakte hain.`;
+      } else if (isMaster) {
+        document.getElementById("roleCreatorHint").textContent = "Master Admin Mode: Aap Station Admin (Sub-Admin), Scanner, aur DA teeno add kar sakte hain.";
+      }
     }
 
     function switchTab(tabName) {
-      ["scanner", "pending", "daLogs", "admin"].forEach(t => {
+      ["reports", "scanner", "pending", "daLogs", "admin"].forEach(t => {
         const sec = document.getElementById("sec-" + t);
         const btn = document.getElementById("tab-" + t);
         if (sec) sec.classList.toggle("hidden", t !== tabName);
@@ -419,69 +548,238 @@
         if (!res.success) return;
         dashboardCache = res;
 
+        // Populate Stations Dropdowns
         const stOptions = res.stationsList.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
         const globalFilter = document.getElementById("globalStationFilter");
         const prevFilter = globalFilter.value || "ALL";
         globalFilter.innerHTML = `<option value="ALL">All Stations (Combined)</option>` + stOptions;
         globalFilter.value = prevFilter;
 
-        document.getElementById("mpdStationSelect").innerHTML = stOptions;
-        document.getElementById("newUserStation").innerHTML = stOptions;
+        // Only real stations (excluding MASTER_HUB) for creating new users/MPD
+        const realStations = res.stationsList.filter(s => s.id !== "MASTER_HUB");
+        const realStOptions = realStations.length
+          ? realStations.map(s => `<option value="${s.id}">${s.name}</option>`).join("")
+          : `<option value="">-- Pehle Station Banayein --</option>`;
+
+        document.getElementById("mpdStationSelect").innerHTML = stOptions || realStOptions;
+        document.getElementById("newUserStation").innerHTML = realStOptions;
+
+        // Populate Available Dates Dropdown
+        const dateSel = document.getElementById("quickDateSelect");
+        const prevDate = dateSel.value || "ALL";
+        const dateOpts = (res.availableDates || []).map(d => `<option value="${d}">${d === res.todayDate ? d + " (Today)" : d}</option>`).join("");
+        dateSel.innerHTML = `<option value="ALL">All Dates (Historical + Today)</option>` + dateOpts;
+        dateSel.value = prevDate;
+
+        renderDirectories();
 
         if (currentUser.role === "DA") {
           renderDAView();
         } else {
-          applyStationFilter();
+          applyFilters();
         }
       } catch (e) {
         console.error(e);
       }
     }
 
-    function applyStationFilter() {
+    function handleQuickDateChange() {
+      const val = document.getElementById("quickDateSelect").value;
+      selectedDateFilter = val;
+      document.getElementById("customDateInput").value = (val !== "ALL") ? val : "";
+      applyFilters();
+    }
+
+    function handleCustomDateChange() {
+      const val = document.getElementById("customDateInput").value;
+      selectedDateFilter = val || "ALL";
+      const quickSel = document.getElementById("quickDateSelect");
+      if ([...quickSel.options].some(o => o.value === selectedDateFilter)) {
+        quickSel.value = selectedDateFilter;
+      } else {
+        quickSel.value = "ALL";
+      }
+      applyFilters();
+    }
+
+    function getFilteredData() {
       const selectedSt = currentUser.role === "MasterAdmin"
         ? document.getElementById("globalStationFilter").value
         : currentUser.stationId;
 
-      const parcels = selectedSt === "ALL"
-        ? dashboardCache.parcels
-        : dashboardCache.parcels.filter(p => p.stationId === selectedSt);
+      const parcels = dashboardCache.parcels.filter(p => {
+        if (selectedSt !== "ALL" && p.stationId !== selectedSt) return false;
+        if (selectedDateFilter !== "ALL" && p.recordDate !== selectedDateFilter) return false;
+        return true;
+      });
 
-      const logs = selectedSt === "ALL"
-        ? dashboardCache.recentLogs
-        : dashboardCache.recentLogs.filter(l => l.stationId === selectedSt);
+      const logs = dashboardCache.recentLogs.filter(l => {
+        if (selectedSt !== "ALL" && l.stationId !== selectedSt) return false;
+        if (selectedDateFilter !== "ALL" && l.recordDate !== selectedDateFilter) return false;
+        return true;
+      });
 
-      const photos = selectedSt === "ALL"
-        ? dashboardCache.photoLogs
-        : dashboardCache.photoLogs.filter(ph => ph.stationId === selectedSt);
+      const photos = dashboardCache.photoLogs.filter(ph => {
+        if (selectedSt !== "ALL" && ph.stationId !== selectedSt) return false;
+        if (selectedDateFilter !== "ALL" && ph.recordDate !== selectedDateFilter) return false;
+        return true;
+      });
 
-      if (selectedSt === "ALL") {
-        document.getElementById("kpiTotal").textContent = dashboardCache.stats.totalManifested || 0;
-        document.getElementById("kpiBts").textContent = dashboardCache.stats.btsCompleted || 0;
-        document.getElementById("kpiFallback").textContent = dashboardCache.stats.fallbackResolved || 0;
-        document.getElementById("kpiPending").textContent = dashboardCache.stats.pendingCount || 0;
-      } else {
-        let bts = 0, fb = 0, pend = 0;
-        parcels.forEach(p => {
-          if (p.btsStatus === "BTS Done" || p.btsStatus === "Photo Proof Logged") bts++;
-          else if (p.btsStatus === "Fallback Resolved") fb++;
-          else pend++;
-        });
-        document.getElementById("kpiTotal").textContent = parcels.length;
-        document.getElementById("kpiBts").textContent = bts;
-        document.getElementById("kpiFallback").textContent = fb;
-        document.getElementById("kpiPending").textContent = pend;
-      }
+      return { selectedSt, parcels, logs, photos };
+    }
 
+    function applyFilters() {
+      const { selectedSt, parcels, logs, photos } = getFilteredData();
+
+      document.getElementById("activeFilterBadge").textContent =
+        `Scope: ${selectedSt === "ALL" ? "All Stations" : selectedSt} • Date: ${selectedDateFilter}`;
+
+      let total = parcels.length, totalAmt = 0;
+      let btsDone = 0, photoDone = 0, fallbackDone = 0, pending = 0, pendingAmt = 0;
+
+      parcels.forEach(p => {
+        totalAmt += (p.amount || 0);
+        if (p.btsStatus === "BTS Done") {
+          btsDone++;
+        } else if (p.btsStatus === "Photo Proof Logged") {
+          photoDone++;
+        } else if (p.btsStatus === "Fallback Resolved") {
+          fallbackDone++;
+        } else {
+          pending++;
+          pendingAmt += (p.amount || 0);
+        }
+      });
+
+      const completedTotal = btsDone + photoDone + fallbackDone;
+      const pct = total > 0 ? ((completedTotal / total) * 100).toFixed(1) : "0.0";
+
+      document.getElementById("kpiTotal").textContent = total.toLocaleString("en-IN");
+      document.getElementById("kpiTotalAmt").textContent = `Value: ₹${totalAmt.toLocaleString("en-IN")}`;
+      document.getElementById("kpiBts").textContent = btsDone.toLocaleString("en-IN");
+      document.getElementById("kpiCompletionPct").textContent = `${pct}% Overall Cleared`;
+      document.getElementById("kpiPhotos").textContent = photoDone.toLocaleString("en-IN");
+      document.getElementById("kpiFallback").textContent = fallbackDone.toLocaleString("en-IN");
+      document.getElementById("kpiPending").textContent = pending.toLocaleString("en-IN");
+      document.getElementById("kpiPendingAmt").textContent = `Risk: ₹${pendingAmt.toLocaleString("en-IN")}`;
+
+      renderAssociateReport();
       renderRecentLogs(logs);
       renderPendingTable();
       renderPhotoLogs(photos);
     }
 
+    function buildAssociateSummaryRows() {
+      const { parcels } = getFilteredData();
+      const q = (document.getElementById("daReportSearch").value || "").trim().toUpperCase();
+      const map = new Map();
+
+      parcels.forEach(p => {
+        const key = `${p.stationName}__${p.associateId || p.associateName}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            stationName: p.stationName,
+            associateName: p.associateName || "Unassigned",
+            associateId: p.associateId || "-",
+            assigned: 0,
+            btsDone: 0,
+            photoProof: 0,
+            fallback: 0,
+            pending: 0,
+            pendingValue: 0
+          });
+        }
+        const row = map.get(key);
+        row.assigned++;
+        if (p.btsStatus === "BTS Done") row.btsDone++;
+        else if (p.btsStatus === "Photo Proof Logged") row.photoProof++;
+        else if (p.btsStatus === "Fallback Resolved") row.fallback++;
+        else {
+          row.pending++;
+          row.pendingValue += (p.amount || 0);
+        }
+      });
+
+      return Array.from(map.values())
+        .filter(r => !q || r.associateName.toUpperCase().includes(q) || r.associateId.toUpperCase().includes(q) || r.stationName.toUpperCase().includes(q))
+        .sort((a, b) => b.pending - a.pending);
+    }
+
+    function renderAssociateReport() {
+      const rows = buildAssociateSummaryRows();
+      const tbody = document.getElementById("associateReportBody");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="10" class="p-6 text-center text-slate-500">Is date ya station ke liye koi manifest data nahi mila.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => {
+        const cleared = r.btsDone + r.photoProof + r.fallback;
+        const pct = r.assigned > 0 ? Math.round((cleared / r.assigned) * 100) : 0;
+        const badgeCls = pct >= 90 ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+          : pct >= 60 ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
+          : "bg-red-500/15 text-red-400 border-red-500/30";
+
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="p-2.5 text-slate-300">${r.stationName}</td>
+            <td class="p-2.5 font-bold text-white">${r.associateName}</td>
+            <td class="p-2.5 text-slate-400 font-mono">${r.associateId}</td>
+            <td class="p-2.5 text-center font-bold text-white">${r.assigned}</td>
+            <td class="p-2.5 text-center font-semibold text-emerald-400">${r.btsDone}</td>
+            <td class="p-2.5 text-center font-semibold text-sky-400">${r.photoProof}</td>
+            <td class="p-2.5 text-center font-semibold text-amber-400">${r.fallback}</td>
+            <td class="p-2.5 text-center font-bold text-red-400">${r.pending}</td>
+            <td class="p-2.5 text-right font-semibold text-red-300">₹${r.pendingValue.toLocaleString("en-IN")}</td>
+            <td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-lg border text-[11px] font-bold ${badgeCls}">${pct}%</span></td>
+          </tr>`;
+      }).join("");
+    }
+
+    function renderDirectories() {
+      const stBody = document.getElementById("stationsDirBody");
+      if (stBody) {
+        const sts = dashboardCache.stationsDirectory || [];
+        stBody.innerHTML = sts.length
+          ? sts.map(s => `<tr><td class="p-2 font-bold text-white">${s.name}</td><td class="p-2 font-mono text-slate-400">${s.id}</td><td class="p-2 text-slate-400">${s.createdAt || "-"}</td></tr>`).join("")
+          : `<tr><td colspan="3" class="p-4 text-center text-slate-500">No stations registered yet.</td></tr>`;
+      }
+
+      const uBody = document.getElementById("usersDirBody");
+      if (uBody) {
+        const us = dashboardCache.usersDirectory || [];
+        uBody.innerHTML = us.length
+          ? us.map(u => {
+              const isAct = u.status.toLowerCase() === "active";
+              const btnHtml = u.username.toLowerCase() === "master"
+                ? `<span class="text-[10px] text-emerald-400 font-bold">LOCKED ACTIVE</span>`
+                : `<button onclick="toggleUserActive('${u.username}')" class="px-2 py-0.5 rounded text-[10px] font-bold ${isAct ? "bg-emerald-500/20 text-emerald-300" : "bg-red-500/20 text-red-300"}">${u.status} ↻</button>`;
+              return `<tr>
+                <td class="p-2"><span class="font-bold text-white">${u.fullName}</span> <span class="text-slate-400">(${u.username})</span></td>
+                <td class="p-2 text-sky-300 font-semibold">${u.role}</td>
+                <td class="p-2 text-slate-400">${u.stationId}</td>
+                <td class="p-2 text-right">${btnHtml}</td>
+              </tr>`;
+            }).join("")
+          : `<tr><td colspan="4" class="p-4 text-center text-slate-500">No users found.</td></tr>`;
+      }
+    }
+
+    async function toggleUserActive(username) {
+      try {
+        const res = await apiCall({ action: "toggleUserStatus", targetUsername: username });
+        if (res.success) fetchDashboardData();
+        else alert(res.error);
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
     function renderRecentLogs(logs) {
+      document.getElementById("scanFeedCount").textContent = `${logs.length} scans`;
       const container = document.getElementById("recentLogsList");
       if (!logs.length) {
-        container.innerHTML = `<p class="text-slate-500 text-center py-6">No scans recorded yet.</p>`;
+        container.innerHTML = `<p class="text-slate-500 text-center py-6">No scans recorded for selected filter.</p>`;
         return;
       }
       container.innerHTML = logs.map(l => {
@@ -500,40 +798,45 @@
     }
 
     function renderPendingTable() {
-      const selectedSt = currentUser.role === "MasterAdmin"
-        ? document.getElementById("globalStationFilter").value
-        : currentUser.stationId;
+      const { parcels } = getFilteredData();
+      const statusMode = document.getElementById("parcelStatusFilter").value;
       const q = (document.getElementById("pendingSearchInput").value || "").trim().toUpperCase();
 
-      const pending = dashboardCache.parcels.filter(p => {
-        if (p.btsStatus !== "Pending") return false;
-        if (selectedSt !== "ALL" && p.stationId !== selectedSt) return false;
-        if (q && !(p.trackingId.includes(q) || p.associateName.toUpperCase().includes(q) || p.sellerName.toUpperCase().includes(q))) return false;
+      const filtered = parcels.filter(p => {
+        if (statusMode === "PENDING" && p.btsStatus !== "Pending") return false;
+        if (statusMode === "DONE" && p.btsStatus === "Pending") return false;
+        if (q && !(p.trackingId.includes(q) || p.associateName.toUpperCase().includes(q) || p.associateId.toUpperCase().includes(q) || p.sellerName.toUpperCase().includes(q))) return false;
         return true;
       });
 
-      const totalVal = pending.reduce((sum, p) => sum + (p.amount || 0), 0);
-      document.getElementById("pendingTotalValBadge").textContent = `Pending (${pending.length}): ₹${totalVal.toLocaleString("en-IN")}`;
+      const totalVal = filtered.reduce((sum, p) => sum + (p.amount || 0), 0);
+      document.getElementById("pendingTotalValBadge").textContent = `Count (${filtered.length}): ₹${totalVal.toLocaleString("en-IN")}`;
 
       const tbody = document.getElementById("pendingTableBody");
-      if (!pending.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-500">Zero pending parcels!</td></tr>`;
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-500">No parcels match this filter.</td></tr>`;
         return;
       }
-      tbody.innerHTML = pending.map(p => `
-        <tr class="hover:bg-slate-800/40">
-          <td class="p-2.5 text-slate-300">${p.stationName}</td>
-          <td class="p-2.5 font-bold text-white">${p.trackingId}</td>
-          <td class="p-2.5 text-slate-300">${p.associateName} (${p.associateId})</td>
-          <td class="p-2.5 text-slate-400">${p.sellerName}</td>
-          <td class="p-2.5 font-semibold text-amber-400">₹${p.amount}</td>
-        </tr>`).join("");
+      tbody.innerHTML = filtered.slice(0, 500).map(p => {
+        const stColor = p.btsStatus === "Pending" ? "text-red-400" : "text-emerald-400";
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="p-2.5 text-slate-400">${p.recordDate || "-"}</td>
+            <td class="p-2.5 text-slate-300">${p.stationName}</td>
+            <td class="p-2.5 font-bold text-white">${p.trackingId}</td>
+            <td class="p-2.5 text-slate-300">${p.associateName} (${p.associateId})</td>
+            <td class="p-2.5 text-slate-400">${p.sellerName}</td>
+            <td class="p-2.5 font-semibold ${stColor}">${p.btsStatus}</td>
+            <td class="p-2.5 text-right font-semibold text-amber-400">₹${p.amount}</td>
+          </tr>`;
+      }).join("");
     }
 
     function renderPhotoLogs(photos) {
+      document.getElementById("photoLogsCount").textContent = `${photos.length} proofs`;
       const grid = document.getElementById("photoLogsGrid");
       if (!photos.length) {
-        grid.innerHTML = `<p class="text-slate-500 text-xs col-span-full text-center py-6">No DA photo proofs uploaded yet.</p>`;
+        grid.innerHTML = `<p class="text-slate-500 text-xs col-span-full text-center py-6">No DA photo proofs found for selected filter.</p>`;
         return;
       }
       grid.innerHTML = photos.map(ph => `
@@ -727,6 +1030,7 @@
         if (res.success) {
           msg.innerHTML = `<span class="text-emerald-400">✅ ${res.message}</span>`;
           e.target.reset();
+          fetchDashboardData();
         } else {
           msg.innerHTML = `<span class="text-red-400">❌ ${res.error}</span>`;
         }
@@ -742,7 +1046,7 @@
       const msg = document.getElementById("regStationMsg");
       const btn = document.getElementById("regStationBtn");
       btn.disabled = true;
-      msg.textContent = "Provisioning Google Sheet & Drive folder...";
+      msg.textContent = "Creating Station Google Sheet & Drive Folder...";
 
       try {
         const res = await apiCall({
@@ -750,7 +1054,7 @@
           stationName: document.getElementById("newStationName").value
         });
         if (res.success) {
-          msg.innerHTML = `<span class="text-emerald-400">✅ Station "${res.stationName}" created!</span>`;
+          msg.innerHTML = `<span class="text-emerald-400">✅ Station "${res.stationName}" (${res.stationId}) created!</span>`;
           e.target.reset();
           fetchDashboardData();
         } else {
@@ -763,13 +1067,32 @@
       }
     }
 
+    function exportAssociateReportExcel() {
+      const rows = buildAssociateSummaryRows();
+      if (!rows.length) return alert("No associate data to export.");
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "DA_Performance_Report");
+      XLSX.writeFile(wb, `eDelivery_DA_Report_${selectedDateFilter}.xlsx`);
+    }
+
+    function exportFullManifestExcel() {
+      const { parcels } = getFilteredData();
+      if (!parcels.length) return alert("No manifest data to export.");
+      const ws = XLSX.utils.json_to_sheet(parcels);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Complete_Manifest");
+      XLSX.writeFile(wb, `eDelivery_Complete_Report_${selectedDateFilter}.xlsx`);
+    }
+
     function exportPendingExcel() {
-      const pending = dashboardCache.parcels.filter(p => p.btsStatus === "Pending");
+      const { parcels } = getFilteredData();
+      const pending = parcels.filter(p => p.btsStatus === "Pending");
       if (!pending.length) return alert("No pending parcels to export.");
       const ws = XLSX.utils.json_to_sheet(pending);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Pending_BTS");
-      XLSX.writeFile(wb, `eDelivery_Pending_BTS_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      XLSX.writeFile(wb, `eDelivery_Pending_BTS_${selectedDateFilter}.xlsx`);
     }
 
     function renderDAView() {
