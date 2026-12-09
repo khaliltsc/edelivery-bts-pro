@@ -247,14 +247,8 @@
   </div>
 
   <script>
-    // =========================================================
-    // CONFIGURED APPS SCRIPT WEB APP URL
-    // =========================================================
     const API_URL = "https://script.google.com/macros/s/AKfycby1jgS6-pFa8c__ruh7B5D56evAQ0pz0IzavTB5YL-5NLs_HLWyVy3Q4kMYmNNJDb1I/exec";
 
-    // =========================================================
-    // GLOBAL STATE VARIABLES (INITIALIZED FIRST)
-    // =========================================================
     let authToken = localStorage.getItem("edlv_token") || "";
     let currentUser = JSON.parse(localStorage.getItem("edlv_user") || "null");
     let dashboardCache = { stationsList: [], stats: {}, parcels: [], recentLogs: [], photoLogs: [] };
@@ -264,7 +258,6 @@
     let isScanInFlight = false;
     const recentBarcodeCooldown = new Map();
 
-    // Zero-latency Web Audio Beep
     function playBeep(type) {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -294,7 +287,6 @@
       } catch (e) {}
     }
 
-    // Cross-origin redirect safe API caller for GitHub Pages -> Apps Script
     async function apiCall(payload) {
       const res = await fetch(API_URL, {
         method: "POST",
