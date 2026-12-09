@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>eDelivery BTS Pro Master v13</title>
+  <title>eDelivery BTS Pro Master v13.1</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -31,7 +31,7 @@
       </div>
     </div>
     <div class="flex items-center gap-2">
-      <span id="netStatus" class="hidden sm:inline-block px-2 py-0.5 text-[10px] font-semibold rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">API v13 READY</span>
+      <span id="netStatus" class="hidden sm:inline-block px-2 py-0.5 text-[10px] font-semibold rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">API v13.1 READY</span>
       <button id="logoutBtn" onclick="logout()" class="hidden px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700">Logout</button>
     </div>
   </header>
@@ -247,10 +247,15 @@
   </div>
 
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycby1jgS6-pFa8c__ruh7B5D56evAQ0pz0IzavTB5YL-5NLs_HLWyVy3Q4kMYmNNJDb1I/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbzL17HXFsQLrRcjjfWDiTGxkS4DVnGC-VYii-cXLaVACvWflUt8HZkRXvZ5W38qB689/exec";
 
     let authToken = localStorage.getItem("edlv_token") || "";
-    let currentUser = JSON.parse(localStorage.getItem("edlv_user") || "null");
+    let currentUser = null;
+    try {
+      const savedUser = JSON.parse(localStorage.getItem("edlv_user") || "null");
+      if (savedUser && savedUser.role) currentUser = savedUser;
+    } catch (e) {}
+
     let dashboardCache = { stationsList: [], stats: {}, parcels: [], recentLogs: [], photoLogs: [] };
 
     let html5QrCode = null;
@@ -310,9 +315,11 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
-      if (authToken && currentUser) {
+      if (authToken && currentUser && currentUser.role) {
         initRoleUI();
         fetchDashboardData();
+      } else {
+        logout();
       }
     });
 
@@ -330,8 +337,8 @@
           username: document.getElementById("loginUser").value,
           password: document.getElementById("loginPass").value
         });
-        if (!res.success) {
-          errBox.textContent = res.error || "Login failed.";
+        if (!res.success || !res.user) {
+          errBox.textContent = res.error || "Backend did not return user profile. Redeploy Apps Script as 'New version'.";
           errBox.classList.remove("hidden");
         } else {
           authToken = res.token;
@@ -367,9 +374,13 @@
     }
 
     function initRoleUI() {
+      if (!currentUser || !currentUser.role) {
+        logout();
+        return;
+      }
       document.getElementById("loginView").classList.add("hidden");
       document.getElementById("logoutBtn").classList.remove("hidden");
-      document.getElementById("userBadge").textContent = `${currentUser.fullName} (${currentUser.role} • ${currentUser.stationId})`;
+      document.getElementById("userBadge").textContent = `${currentUser.fullName || currentUser.username} (${currentUser.role} • ${currentUser.stationId})`;
 
       if (currentUser.role === "DA") {
         document.getElementById("appView").classList.add("hidden");
