@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>eDelivery BTS Pro Master v14.0</title>
+  <title>eDelivery BTS Pro Master v14.1</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -16,7 +16,6 @@
     @keyframes flashRed { 0% { background-color: rgba(239,68,68,0.45); } 100% { background-color: transparent; } }
     @keyframes flashAmber { 0% { background-color: rgba(245,158,11,0.45); } 100% { background-color: transparent; } }
     #reader video { width: 100% !important; border-radius: 0.75rem; object-fit: cover; }
-    .admin-only, .master-only { display: none; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -31,8 +30,8 @@
       </div>
     </div>
     <div class="flex items-center gap-2">
-      <span class="hidden sm:inline-block px-2.5 py-1 text-[10px] font-bold rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">v14.0 ENTERPRISE</span>
-      <button id="logoutBtn" onclick="logout()" class="hidden px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700">Logout</button>
+      <span class="hidden sm:inline-block px-2.5 py-1 text-[10px] font-bold rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">v14.1 ENTERPRISE</span>
+      <button id="logoutBtn" onclick="logout()" style="display:none;" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700">Logout</button>
     </div>
   </header>
 
@@ -59,19 +58,19 @@
   </main>
 
   <!-- MAIN APP CONTAINER (MASTER ADMIN, SUB-ADMIN & SCANNER) -->
-  <div id="appView" class="hidden flex-1 flex flex-col max-w-7xl w-full mx-auto p-3 sm:p-5 gap-4">
+  <div id="appView" style="display:none;" class="flex-1 flex flex-col max-w-7xl w-full mx-auto p-3 sm:p-5 gap-4">
 
     <!-- GLOBAL FILTER BAR: STATION + DATE SELECTOR -->
     <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2.5">
-        <div class="master-only flex items-center gap-2">
+        <div class="master-only flex items-center gap-2" style="display:none;">
           <span class="text-xs font-semibold text-slate-400">Station:</span>
           <select id="globalStationFilter" onchange="applyFilters()" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-semibold text-white">
             <option value="ALL">All Stations (Combined)</option>
           </select>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <span class="text-xs font-semibold text-slate-400">Date Filter:</span>
           <select id="quickDateSelect" onchange="handleQuickDateChange()" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-semibold text-emerald-400">
             <option value="ALL">All Dates (Historical + Today)</option>
@@ -122,7 +121,7 @@
       <button onclick="switchTab('scanner')" id="tab-scanner" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">📷 Live Scanner</button>
       <button onclick="switchTab('pending')" id="tab-pending" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">⏳ Pending & All Parcels</button>
       <button onclick="switchTab('daLogs')" id="tab-daLogs" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">📸 DA Photo Proofs</button>
-      <button onclick="switchTab('admin')" id="tab-admin" class="admin-only tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">⚙️ Stations, Users & MPD</button>
+      <button onclick="switchTab('admin')" id="tab-admin" style="display:none;" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">⚙️ Stations, Users & MPD</button>
     </div>
 
     <!-- TAB 0: COMPLETE ASSOCIATE & STATION ANALYTICS REPORTS -->
@@ -163,7 +162,7 @@
     </section>
 
     <!-- TAB 1: LIVE SCANNER -->
-    <section id="sec-scanner" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <section id="sec-scanner" style="display:none;" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div id="scannerCard" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
         <div class="flex items-center justify-between">
           <h3 class="font-bold text-sm">Automated Barcode / QR Scanner</h3>
@@ -193,7 +192,7 @@
     </section>
 
     <!-- TAB 2: PENDING & ALL PARCELS -->
-    <section id="sec-pending" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+    <section id="sec-pending" style="display:none;" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
       <div class="flex flex-wrap justify-between items-center gap-2">
         <div class="flex items-center gap-2">
           <h3 class="font-bold text-sm">Parcel Manifest & Audit</h3>
@@ -228,7 +227,7 @@
     </section>
 
     <!-- TAB 3: DA PHOTO PROOFS -->
-    <section id="sec-daLogs" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+    <section id="sec-daLogs" style="display:none;" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
       <div class="flex justify-between items-center">
         <h3 class="font-bold text-sm">DA Handover & Pickup Photo Proofs</h3>
         <span id="photoLogsCount" class="text-xs text-slate-400">0 proofs</span>
@@ -237,10 +236,10 @@
     </section>
 
     <!-- TAB 4: MANAGEMENT (STATIONS, USERS & MPD) -->
-    <section id="sec-admin" class="hidden space-y-4">
+    <section id="sec-admin" style="display:none;" class="space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <!-- 1. REGISTER STATION (MASTER ADMIN ONLY) -->
-        <div class="master-only bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="master-only bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3" style="display:none;">
           <h3 class="font-bold text-sm text-amber-400">1. Create New Station Hub</h3>
           <p class="text-[11px] text-slate-400">Sirf Station Name daalein—Google Sheet, Tabs, aur Drive Photo Folder system khud banayega.</p>
           <form onsubmit="handleRegisterStationSubmit(event)" class="space-y-2.5">
@@ -264,10 +263,10 @@
               <select id="newUserRole" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-semibold">
                 <option value="DA">Delivery Associate (DA)</option>
                 <option value="Scanner">Scanner Operator Only</option>
-                <option value="SubAdmin" class="master-only">Station Admin (Sub-Admin)</option>
+                <option value="SubAdmin" class="master-only" style="display:none;">Station Admin (Sub-Admin)</option>
               </select>
             </div>
-            <div class="master-only">
+            <div class="master-only" style="display:none;">
               <label class="block text-[10px] text-slate-400 mb-1">Assign Station:</label>
               <select id="newUserStation" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"></select>
             </div>
@@ -280,16 +279,16 @@
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
           <h3 class="font-bold text-sm text-emerald-400">3. Upload Daily Manifest (MPD)</h3>
           <p class="text-[11px] text-slate-400">Excel (.xlsx/.xls) ya CSV upload karein—TrackingID, DA Name, DA ID, Seller, Amount auto-map hoga.</p>
-          <select id="mpdStationSelect" class="master-only w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"></select>
+          <select id="mpdStationSelect" class="master-only w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" style="display:none;"></select>
           <input id="mpdFileInput" type="file" accept=".xlsx,.xls,.csv" class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-800 file:text-white" />
           <button id="uploadMpdBtn" onclick="processMPDUpload()" class="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">Upload & Sync MPD</button>
           <div id="mpdStatusMsg" class="text-xs text-slate-400"></div>
         </div>
       </div>
 
-      <!-- LIVE DIRECTORY: REGISTERED STATIONS & USERS (NO NEED TO OPEN GOOGLE SHEET) -->
+      <!-- LIVE DIRECTORY: REGISTERED STATIONS & USERS -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="master-only bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+        <div class="master-only bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5" style="display:none;">
           <h3 class="font-bold text-sm text-amber-400">Registered Stations Directory</h3>
           <div class="overflow-x-auto max-h-64">
             <table class="w-full text-left text-xs">
@@ -317,7 +316,7 @@
   </div>
 
   <!-- DEDICATED DA FIELD VIEW -->
-  <div id="daView" class="hidden flex-1 flex flex-col max-w-lg w-full mx-auto p-4 gap-4">
+  <div id="daView" style="display:none;" class="flex-1 flex flex-col max-w-lg w-full mx-auto p-4 gap-4">
     <div class="grid grid-cols-2 gap-3">
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
         <p class="text-xs text-slate-400">My Pending Parcels</p>
@@ -377,7 +376,7 @@
       photoLogs: []
     };
 
-    let selectedDateFilter = "ALL"; // "ALL" | "YYYY-MM-DD"
+    let selectedDateFilter = "ALL";
     let html5QrCode = null;
     let isCameraRunning = false;
     let isScanInFlight = false;
@@ -486,10 +485,10 @@
       localStorage.removeItem("edlv_user");
       authToken = "";
       currentUser = null;
-      document.getElementById("appView").classList.add("hidden");
-      document.getElementById("daView").classList.add("hidden");
-      document.getElementById("logoutBtn").classList.add("hidden");
-      document.getElementById("loginView").classList.remove("hidden");
+      document.getElementById("appView").style.display = "none";
+      document.getElementById("daView").style.display = "none";
+      document.getElementById("logoutBtn").style.display = "none";
+      document.getElementById("loginView").style.display = "flex";
       document.getElementById("userBadge").textContent = "Authentication Required";
     }
 
@@ -498,27 +497,30 @@
         logout();
         return;
       }
-      document.getElementById("loginView").classList.add("hidden");
-      document.getElementById("logoutBtn").classList.remove("hidden");
+      document.getElementById("loginView").style.display = "none";
+      document.getElementById("logoutBtn").style.display = "inline-block";
       document.getElementById("userBadge").textContent = `${currentUser.fullName || currentUser.username} (${currentUser.role} • ${currentUser.stationId})`;
 
       if (currentUser.role === "DA") {
-        document.getElementById("appView").classList.add("hidden");
-        document.getElementById("daView").classList.remove("hidden");
+        document.getElementById("appView").style.display = "none";
+        document.getElementById("daView").style.display = "flex";
         return;
       }
 
-      document.getElementById("daView").classList.add("hidden");
-      document.getElementById("appView").classList.remove("hidden");
+      document.getElementById("daView").style.display = "none";
+      document.getElementById("appView").style.display = "flex";
 
       const isAdmin = (currentUser.role === "MasterAdmin" || currentUser.role === "SubAdmin");
       const isMaster = (currentUser.role === "MasterAdmin");
 
-      document.querySelectorAll(".admin-only").forEach(el => {
-        el.style.display = isAdmin ? "" : "none";
-      });
+      document.getElementById("tab-admin").style.display = isAdmin ? "inline-flex" : "none";
+
       document.querySelectorAll(".master-only").forEach(el => {
-        el.style.display = isMaster ? "" : "none";
+        if (el.tagName === "DIV" && el.classList.contains("flex")) {
+          el.style.display = isMaster ? "flex" : "none";
+        } else {
+          el.style.display = isMaster ? "block" : "none";
+        }
       });
 
       if (currentUser.role === "SubAdmin") {
@@ -529,15 +531,28 @@
     }
 
     function switchTab(tabName) {
+      const displayMap = {
+        reports: "block",
+        scanner: "grid",
+        pending: "block",
+        daLogs: "block",
+        admin: "block"
+      };
       ["reports", "scanner", "pending", "daLogs", "admin"].forEach(t => {
         const sec = document.getElementById("sec-" + t);
         const btn = document.getElementById("tab-" + t);
-        if (sec) sec.classList.toggle("hidden", t !== tabName);
+        if (sec) sec.style.display = (t === tabName) ? displayMap[t] : "none";
         if (btn) {
-          btn.classList.toggle("bg-emerald-500", t === tabName);
-          btn.classList.toggle("text-slate-950", t === tabName);
-          btn.classList.toggle("bg-slate-800", t !== tabName);
-          btn.classList.toggle("text-slate-300", t !== tabName);
+          if (t === tabName) {
+            btn.classList.add("bg-emerald-500", "text-slate-950");
+            btn.classList.remove("bg-slate-800", "text-slate-300", "bg-amber-500/20", "text-amber-300");
+          } else if (t === "admin") {
+            btn.classList.remove("bg-emerald-500", "text-slate-950");
+            btn.classList.add("bg-amber-500/20", "text-amber-300");
+          } else {
+            btn.classList.remove("bg-emerald-500", "text-slate-950");
+            btn.classList.add("bg-slate-800", "text-slate-300");
+          }
         }
       });
     }
@@ -548,14 +563,12 @@
         if (!res.success) return;
         dashboardCache = res;
 
-        // Populate Stations Dropdowns
         const stOptions = res.stationsList.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
         const globalFilter = document.getElementById("globalStationFilter");
         const prevFilter = globalFilter.value || "ALL";
         globalFilter.innerHTML = `<option value="ALL">All Stations (Combined)</option>` + stOptions;
         globalFilter.value = prevFilter;
 
-        // Only real stations (excluding MASTER_HUB) for creating new users/MPD
         const realStations = res.stationsList.filter(s => s.id !== "MASTER_HUB");
         const realStOptions = realStations.length
           ? realStations.map(s => `<option value="${s.id}">${s.name}</option>`).join("")
@@ -564,7 +577,6 @@
         document.getElementById("mpdStationSelect").innerHTML = stOptions || realStOptions;
         document.getElementById("newUserStation").innerHTML = realStOptions;
 
-        // Populate Available Dates Dropdown
         const dateSel = document.getElementById("quickDateSelect");
         const prevDate = dateSel.value || "ALL";
         const dateOpts = (res.availableDates || []).map(d => `<option value="${d}">${d === res.todayDate ? d + " (Today)" : d}</option>`).join("");
