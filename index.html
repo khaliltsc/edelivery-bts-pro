@@ -248,10 +248,13 @@
 
   <script>
     // =========================================================
-    // IMPORTANT: REPLACE WITH YOUR DEPLOYED APPS SCRIPT WEB APP URL
+    // CONFIGURED APPS SCRIPT WEB APP URL
     // =========================================================
-const API_URL = "https://script.google.com/macros/s/AKfycby1jgS6-pFa8c__ruh7B5D56evAQ0pz0IzavTB5YL-5NLs_HLWyVy3Q4kMYmNNJDb1I/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycby1jgS6-pFa8c__ruh7B5D56evAQ0pz0IzavTB5YL-5NLs_HLWyVy3Q4kMYmNNJDb1I/exec";
 
+    // =========================================================
+    // GLOBAL STATE VARIABLES (INITIALIZED FIRST)
+    // =========================================================
     let authToken = localStorage.getItem("edlv_token") || "";
     let currentUser = JSON.parse(localStorage.getItem("edlv_user") || "null");
     let dashboardCache = { stationsList: [], stats: {}, parcels: [], recentLogs: [], photoLogs: [] };
@@ -261,7 +264,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycby1jgS6-pFa8c__ruh7B5D5
     let isScanInFlight = false;
     const recentBarcodeCooldown = new Map();
 
-    // Audio synthesizer for zero-latency scanner feedback
+    // Zero-latency Web Audio Beep
     function playBeep(type) {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -291,13 +294,22 @@ const API_URL = "https://script.google.com/macros/s/AKfycby1jgS6-pFa8c__ruh7B5D5
       } catch (e) {}
     }
 
+    // Cross-origin redirect safe API caller for GitHub Pages -> Apps Script
     async function apiCall(payload) {
       const res = await fetch(API_URL, {
         method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        redirect: "follow",
         body: JSON.stringify({ ...payload, token: authToken })
       });
-      const data = await res.json();
+
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        throw new Error("Server returned HTML instead of JSON. Check Apps Script Deploy -> 'Who has access: Anyone'.");
+      }
+
       if (data.unauthorized) {
         logout();
         throw new Error("Session expired. Please login again.");
@@ -404,7 +416,6 @@ const API_URL = "https://script.google.com/macros/s/AKfycby1jgS6-pFa8c__ruh7B5D5
         if (!res.success) return;
         dashboardCache = res;
 
-        // Populate Station Selectors
         const stOptions = res.stationsList.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
         const globalFilter = document.getElementById("globalStationFilter");
         const prevFilter = globalFilter.value || "ALL";
@@ -534,9 +545,6 @@ const API_URL = "https://script.google.com/macros/s/AKfycby1jgS6-pFa8c__ruh7B5D5
         </div>`).join("");
     }
 
-    // =========================================================
-    // SCANNER CAMERA & BARCODE SUBMISSION
-    // =========================================================
     async function toggleCamera() {
       const btn = document.getElementById("toggleCamBtn");
       if (isCameraRunning && html5QrCode) {
@@ -576,7 +584,6 @@ const API_URL = "https://script.google.com/macros/s/AKfycby1jgS6-pFa8c__ruh7B5D5
       const code = rawCode.replace(/\s+/g, "").toUpperCase();
       if (!code || isScanInFlight) return;
 
-      // 2.5-second anti-double-trigger cooldown per barcode
       const now = Date.now();
       if (recentBarcodeCooldown.has(code) && now - recentBarcodeCooldown.get(code) < 2500) {
         return;
@@ -626,9 +633,6 @@ const API_URL = "https://script.google.com/macros/s/AKfycby1jgS6-pFa8c__ruh7B5D5
       }
     }
 
-    // =========================================================
-    // ADMIN: MPD EXCEL/CSV UPLOAD, USER CREATION, STATION REGISTER
-    // =========================================================
     function processMPDUpload() {
       const fileInput = document.getElementById("mpdFileInput");
       const statusMsg = document.getElementById("mpdStatusMsg");
@@ -649,7 +653,6 @@ const API_URL = "https://script.google.com/macros/s/AKfycby1jgS6-pFa8c__ruh7B5D5
           const ws = wb.Sheets[wb.SheetNames[0]];
           const rawRows = XLSX.utils.sheet_to_json(ws, { defval: "" });
 
-          // Smart case-insensitive column mapping
           const normalized = rawRows.map(r => {
             const keys = Object.keys(r);
             const findCol = (patterns) => {
@@ -766,9 +769,6 @@ const API_URL = "https://script.google.com/macros/s/AKfycby1jgS6-pFa8c__ruh7B5D5
       XLSX.writeFile(wb, `eDelivery_Pending_BTS_${new Date().toISOString().slice(0, 10)}.xlsx`);
     }
 
-    // =========================================================
-    // DA MOBILE VIEW & CLIENT-SIDE IMAGE COMPRESSION
-    // =========================================================
     function renderDAView() {
       const pending = dashboardCache.parcels.filter(p => p.btsStatus === "Pending");
       const done = dashboardCache.parcels.filter(p => p.btsStatus !== "Pending");
