@@ -17,8 +17,8 @@
 <body class="min-h-screen pb-10">
 
 <script>
-  // ⚠️ APNA DEPLOYED APPS SCRIPT WEB APP URL YAHAN DAALEIN:
-  const API_URL = "YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+  // DEPLOYED APPS SCRIPT WEB APP URL (v15.0)
+  const API_URL = "https://script.google.com/macros/s/AKfycbydE7UScJfrjFLNXadgVdXV2BV_adBcKEwvjLS6xGd1NkQXcHda8D9Is3ycVQyk7cZL/exec";
 </script>
 
 <!-- LOGIN SCREEN -->
@@ -121,12 +121,12 @@
     <div class="glass-card p-3.5 rounded-2xl border-sky-500/30">
       <div class="text-[11px] text-sky-400 font-semibold">DA Photo Proofs</div>
       <div id="kpiPhotos" class="text-2xl font-black text-sky-400 mt-0.5">0</div>
-      <div class="text-[11px] text-slate-400 mt-0.5">Field Handovers</div>
+      <div id="kpiPhotosSub" class="text-[11px] text-slate-400 mt-0.5">Field Handovers</div>
     </div>
     <div class="glass-card p-3.5 rounded-2xl border-amber-500/30">
       <div class="text-[11px] text-amber-400 font-semibold">Fallback Resolved</div>
       <div id="kpiFallback" class="text-2xl font-black text-amber-400 mt-0.5">0</div>
-      <div class="text-[11px] text-slate-400 mt-0.5">Square QR Scans</div>
+      <div id="kpiFallbackSub" class="text-[11px] text-slate-400 mt-0.5">Square QR Scans</div>
     </div>
     <div class="glass-card p-3.5 rounded-2xl border-purple-500/40 bg-purple-950/20">
       <div class="text-[11px] text-purple-300 font-semibold">Yesterday Carry-Fwd</div>
@@ -948,7 +948,6 @@ Verified By : ${CURRENT_USER.fullName}`;
       }
       banner.textContent = `${code} → ${res.message || res.error}`;
     } catch (err) {
-      // Network drop fallback
       const q = getOfflineQueue();
       q.push({ code, isFallback, preferredStationId: prefSt, offlineTime });
       saveOfflineQueue(q);
