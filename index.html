@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>eDelivery BTS Pro Master v15.0</title>
+  <title>eDelivery BTS Pro Master v15.1</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
@@ -17,7 +17,7 @@
 <body class="min-h-screen pb-10">
 
 <script>
-  // DEPLOYED APPS SCRIPT WEB APP URL (v15.0)
+  // DEPLOYED APPS SCRIPT WEB APP URL (v15.1)
   const API_URL = "https://script.google.com/macros/s/AKfycbydE7UScJfrjFLNXadgVdXV2BV_adBcKEwvjLS6xGd1NkQXcHda8D9Is3ycVQyk7cZL/exec";
 </script>
 
@@ -28,7 +28,7 @@
       <div class="w-11 h-11 rounded-xl bg-emerald-600 flex items-center justify-center font-black text-xl text-white">eD</div>
       <div>
         <h1 class="text-xl font-bold text-white">eDelivery BTS Pro Master</h1>
-        <p class="text-xs text-emerald-400 font-semibold">v15.0 ENTERPRISE • COMMAND HUB</p>
+        <p class="text-xs text-emerald-400 font-semibold">v15.1 ENTERPRISE • REAL-TIME HUB</p>
       </div>
     </div>
     <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
@@ -61,19 +61,18 @@
       <div>
         <div class="flex items-center gap-2">
           <h1 class="font-bold text-base sm:text-lg text-white">eDelivery BTS Pro Master</h1>
-          <span class="px-2 py-0.5 text-[10px] font-bold bg-teal-900/80 text-teal-300 border border-teal-500/40 rounded-md">v15.0 ENTERPRISE</span>
+          <span class="px-2 py-0.5 text-[10px] font-bold bg-teal-900/80 text-teal-300 border border-teal-500/40 rounded-md">v15.1 REAL-TIME</span>
         </div>
         <p id="userHeaderInfo" class="text-xs text-slate-400"></p>
       </div>
     </div>
 
     <div class="flex items-center gap-2">
-      <!-- Network Status & Offline Queue Badge -->
       <div id="networkBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-500/40">
         ● Online
       </div>
       <button id="syncOfflineBtn" onclick="syncOfflineScanQueue()" class="hidden px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white animate-pulse">
-        ↻ Sync Offline (<span id="offlineCount">0</span>)
+        ↻ Syncing Queue (<span id="offlineCount">0</span>)
       </button>
       <button onclick="logoutUser()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-red-900/70 border border-slate-700 text-xs font-semibold text-slate-200">
         Logout
@@ -93,7 +92,7 @@
       <div class="flex items-center gap-1.5">
         <span class="text-xs text-slate-400 font-semibold">Date Filter:</span>
         <select id="dateFilter" onchange="renderAllViews()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-amber-500/50 text-xs font-semibold text-amber-200">
-          <option value="ALL">All Dates (Historical + Today)</option>
+          <option value="TODAY">Today Only</option>
         </select>
       </div>
     </div>
@@ -106,10 +105,10 @@
     </div>
   </div>
 
-  <!-- 6 KPI CARDS (INCLUDING 24-HOUR CARRY-FORWARD PENDING) -->
+  <!-- 6 KPI CARDS -->
   <div id="kpiGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mb-3">
     <div class="glass-card p-3.5 rounded-2xl">
-      <div class="text-[11px] text-slate-400 font-semibold">Total Manifested</div>
+      <div class="text-[11px] text-slate-400 font-semibold">Total Pickup Done Uploaded</div>
       <div id="kpiTotal" class="text-2xl font-black text-white mt-0.5">0</div>
       <div id="kpiTotalVal" class="text-[11px] text-slate-400 mt-0.5">Value: ₹0</div>
     </div>
@@ -140,7 +139,7 @@
     </div>
   </div>
 
-  <!-- LOSS PREVENTION ALERT BANNER (₹1+ PENDING PARCELS) -->
+  <!-- LOSS PREVENTION ALERT BANNER -->
   <div id="lossAlertBanner" class="hidden glass-card border-red-500/70 bg-red-950/50 p-3.5 rounded-2xl mb-3">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
       <div class="flex items-center gap-2">
@@ -162,7 +161,7 @@
       📊 Reports, Gate-Pass & EOD Copy
     </button>
     <button data-tab="scannerTab" onclick="switchTab('scannerTab')" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">
-      📷 Live Scanner (Offline Protected)
+      ⚡ Live Scanner (Instant PC & Mobile)
     </button>
     <button data-tab="parcelsTab" onclick="switchTab('parcelsTab')" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">
       ⏳ Pending & Carry-Forward Parcels
@@ -177,8 +176,6 @@
 
   <!-- TAB 1: REPORTS, EOD COPY-FORWARD & GATE-PASS -->
   <section id="reportsTab" class="tab-panel space-y-3">
-
-    <!-- COPY-FORWARD EOD WHATSAPP / TELEGRAM SUMMARY BOX -->
     <div class="glass-card p-4 rounded-2xl border-emerald-500/40">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
         <div>
@@ -198,7 +195,6 @@
         class="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-emerald-100 focus:outline-none"></textarea>
     </div>
 
-    <!-- ASSOCIATE (DA) WISE PERFORMANCE & EOD GATE-PASS TABLE -->
     <div class="glass-card p-4 rounded-2xl">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div>
@@ -239,13 +235,13 @@
     </div>
   </section>
 
-  <!-- TAB 2: LIVE SCANNER WITH OFFLINE QUEUE -->
+  <!-- TAB 2: REAL-TIME INSTANT SCANNER (PC USB & MOBILE CAMERA) -->
   <section id="scannerTab" class="tab-panel hidden space-y-3">
     <div class="glass-card p-4 rounded-2xl max-w-2xl mx-auto">
       <div class="flex items-center justify-between mb-3">
         <div>
-          <h2 class="text-base font-bold text-white">Automated Barcode / Square QR Scanner</h2>
-          <p class="text-xs text-slate-400">Offline Queue active: Internet drop hone par scans phone mein save honge</p>
+          <h2 class="text-base font-bold text-white">⚡ Instant Real-Time Barcode / QR Scanner</h2>
+          <p class="text-xs text-emerald-400">Zero-Lag PC & Mobile Mode: Bina ruke lagatar scan karein, background auto-sync chalta rahega</p>
         </div>
         <label class="flex items-center gap-2 text-xs font-bold text-amber-300 bg-amber-950/50 border border-amber-500/40 px-3 py-1.5 rounded-xl cursor-pointer">
           <input id="fallbackToggle" type="checkbox" class="accent-amber-500" />
@@ -253,28 +249,37 @@
         </label>
       </div>
 
-      <div class="flex gap-2 mb-3">
-        <button onclick="startCameraScanner()" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
-          ▶ Start Camera
+      <!-- PC BARCODE GUN INPUT (ALWAYS AUTO-FOCUSED ON SCANNER TAB) -->
+      <form onsubmit="handleManualScanSubmit(event)" class="flex gap-2 mb-3">
+        <input id="manualBarcodeInput" type="text" autocomplete="off" placeholder="🔫 PC SCANNER READY — SCAN BARCODE HERE..."
+          class="flex-1 px-4 py-3.5 rounded-xl bg-slate-900 border-2 border-emerald-500/70 text-base font-mono uppercase text-white focus:border-emerald-400 outline-none shadow-inner" />
+        <button type="submit" class="px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white">
+          SCAN
+        </button>
+      </form>
+
+      <div id="scanFeedbackBanner" class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 text-center text-sm font-black text-slate-300 mb-3">
+        Ready for Instant BTS Scanning (0ms Delay)
+      </div>
+
+      <!-- RECENT INSTANT SCAN FEED -->
+      <div class="mb-3">
+        <div class="flex justify-between items-center text-[11px] text-slate-400 mb-1.5">
+          <span>Live Session Scan Stream</span>
+          <span id="bgSyncStatusText" class="text-emerald-400 font-semibold">All scans synced</span>
+        </div>
+        <div id="liveScanStream" class="space-y-1 max-h-36 overflow-y-auto text-xs font-mono"></div>
+      </div>
+
+      <div class="flex gap-2 pt-2 border-t border-slate-800">
+        <button onclick="startCameraScanner()" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-emerald-700 text-xs font-bold text-white">
+          📷 Open Mobile Camera
         </button>
         <button onclick="stopCameraScanner()" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">
           ⏹ Stop Camera
         </button>
       </div>
-
-      <div id="qrReaderBox" class="rounded-xl overflow-hidden bg-black mb-3"></div>
-
-      <form onsubmit="handleManualScanSubmit(event)" class="flex gap-2 mb-3">
-        <input id="manualBarcodeInput" type="text" placeholder="SCAN OR ENTER TRACKING ID..."
-          class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-mono uppercase text-white focus:border-emerald-500 outline-none" />
-        <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
-          Scan
-        </button>
-      </form>
-
-      <div id="scanFeedbackBanner" class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center text-xs font-bold text-slate-300">
-        Ready for BTS Scanning
-      </div>
+      <div id="qrReaderBox" class="rounded-xl overflow-hidden bg-black mt-2"></div>
     </div>
   </section>
 
@@ -309,9 +314,8 @@
     </div>
   </section>
 
-  <!-- TAB 4: DA PHOTO PROOFS & DA MOBILE VIEW -->
+  <!-- TAB 4: DA PHOTO PROOFS -->
   <section id="photosTab" class="tab-panel hidden space-y-3">
-    <!-- DA UPLOAD FORM -->
     <div id="daUploadCard" class="glass-card p-4 rounded-2xl max-w-xl mx-auto border-emerald-500/40">
       <h2 class="text-base font-bold text-emerald-400 mb-2">Upload Parcel Photo Proof (EOD Handover)</h2>
       <form onsubmit="handleDaPhotoSubmit(event)" class="space-y-3">
@@ -341,7 +345,6 @@
       </div>
     </div>
 
-    <!-- PHOTO LOGS LIST -->
     <div class="glass-card p-4 rounded-2xl">
       <h2 class="text-sm font-bold text-white mb-2">Submitted DA Photo Proofs</h2>
       <div id="photoLogsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs"></div>
@@ -350,7 +353,6 @@
 
   <!-- TAB 5: STATIONS, USERS & MPD UPLOAD -->
   <section id="adminTab" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-3 gap-3">
-    <!-- REGISTER STATION -->
     <div id="registerStationBox" class="glass-card p-4 rounded-2xl">
       <h3 class="text-sm font-bold text-white mb-2">1. Register New Station</h3>
       <form onsubmit="handleCreateStation(event)" class="space-y-2.5">
@@ -362,7 +364,6 @@
       </form>
     </div>
 
-    <!-- ADD STAFF / DA WITH SUPERVISOR -->
     <div class="glass-card p-4 rounded-2xl">
       <h3 class="text-sm font-bold text-white mb-2">2. Add Staff / DA (With Supervisor)</h3>
       <form onsubmit="handleCreateUser(event)" class="space-y-2">
@@ -389,17 +390,19 @@
       </form>
     </div>
 
-    <!-- UPLOAD MPD EXCEL/CSV -->
-    <div class="glass-card p-4 rounded-2xl">
-      <h3 class="text-sm font-bold text-white mb-2">3. Upload Daily MPD (.xlsx / .csv)</h3>
+    <!-- UPLOAD MPD EXCEL/CSV WITH CLEAR CONFIRMATION BANNER -->
+    <div class="glass-card p-4 rounded-2xl border-amber-500/40">
+      <h3 class="text-sm font-bold text-white mb-2">3. Upload Pickup Done File (.xlsx / .csv)</h3>
       <form onsubmit="handleMpdFileUpload(event)" class="space-y-2.5">
         <select id="mpdTargetStation" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"></select>
         <input id="mpdFileInput" type="file" accept=".xlsx,.xls,.csv" required
           class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-amber-600 file:text-white file:font-bold" />
-        <button id="mpdUploadBtn" type="submit" class="w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-bold text-white">
+        <button id="mpdUploadBtn" type="submit" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-bold text-white">
           ⬆ Upload & Map Manifest
         </button>
       </form>
+      <!-- VISIBLE CONFIRMATION BOX AFTER FILE UPLOAD -->
+      <div id="mpdConfirmBox" class="hidden mt-3 p-3 rounded-xl bg-emerald-950/90 border border-emerald-500 text-xs text-emerald-200 space-y-1"></div>
     </div>
   </section>
 
@@ -427,11 +430,37 @@
 <script>
   let AUTH_TOKEN = localStorage.getItem("ed_token") || "";
   let CURRENT_USER = JSON.parse(localStorage.getItem("ed_user") || "null");
-  let DASHBOARD_DATA = { parcels: [], recentLogs: [], photoLogs: [], stationsList: [], usersDirectory: [] };
+  let DASHBOARD_DATA = { parcels: [], recentLogs: [], photoLogs: [], stationsList: [], usersDirectory: [], todayDate: "" };
+  let PARCEL_INDEX_MAP = new Map();
   let html5QrObj = null;
-  let lastScanTime = 0;
+  let lastCamScanTime = 0;
+  let isBgSyncing = false;
 
-  // OFFLINE SCAN QUEUE STORAGE
+  // AUDIO BEEP FOR INSTANT SCANNER FEEDBACK
+  function playScanBeep(type) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      if (type === "OK") {
+        osc.frequency.value = 1050;
+        osc.type = "sine";
+        gain.gain.value = 0.15;
+        osc.start();
+        osc.stop(ctx.currentTime + 0.09);
+      } else {
+        osc.frequency.value = 260;
+        osc.type = "sawtooth";
+        gain.gain.value = 0.2;
+        osc.start();
+        osc.stop(ctx.currentTime + 0.25);
+      }
+    } catch (e) {}
+  }
+
+  // OFFLINE & BACKGROUND SCAN QUEUE
   function getOfflineQueue() {
     try { return JSON.parse(localStorage.getItem("ed_offline_scans") || "[]"); } catch (e) { return []; }
   }
@@ -444,6 +473,8 @@
     const btn = document.getElementById("syncOfflineBtn");
     const cnt = document.getElementById("offlineCount");
     const net = document.getElementById("networkBadge");
+    const bgTxt = document.getElementById("bgSyncStatusText");
+
     if (navigator.onLine) {
       net.textContent = "● Online";
       net.className = "px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-500/40";
@@ -451,11 +482,14 @@
       net.textContent = "● Offline Mode";
       net.className = "px-2.5 py-1 rounded-lg text-xs font-bold bg-red-950/80 text-red-300 border border-red-500/40";
     }
+
     if (q.length > 0) {
       btn.classList.remove("hidden");
       cnt.textContent = q.length;
+      if (bgTxt) bgTxt.textContent = `⏳ ${q.length} scans background-syncing...`;
     } else {
       btn.classList.add("hidden");
+      if (bgTxt) bgTxt.textContent = "✅ All scans synced to Google Sheet";
     }
   }
 
@@ -464,6 +498,12 @@
     syncOfflineScanQueue();
   });
   window.addEventListener("offline", updateOfflineBadge);
+
+  setInterval(() => {
+    if (AUTH_TOKEN && navigator.onLine && !isBgSyncing && getOfflineQueue().length > 0) {
+      syncOfflineScanQueue();
+    }
+  }, 1500);
 
   async function apiCall(action, extraPayload = {}) {
     const res = await fetch(API_URL, {
@@ -555,6 +595,19 @@
         btn.className = "tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300";
       }
     });
+    if (tabId === "scannerTab") {
+      setTimeout(() => {
+        const inp = document.getElementById("manualBarcodeInput");
+        if (inp) inp.focus();
+      }, 100);
+    }
+  }
+
+  function rebuildParcelIndex() {
+    PARCEL_INDEX_MAP.clear();
+    (DASHBOARD_DATA.parcels || []).forEach(p => {
+      PARCEL_INDEX_MAP.set(p.trackingId, p);
+    });
   }
 
   async function fetchDashboardData() {
@@ -562,8 +615,8 @@
       const res = await apiCall("getDashboardData");
       if (!res.success) return alert(res.error);
       DASHBOARD_DATA = res;
+      rebuildParcelIndex();
 
-      // Populate Station Dropdowns
       const stFilter = document.getElementById("stationFilter");
       const newUSt = document.getElementById("newUstation");
       const mpdSt = document.getElementById("mpdTargetStation");
@@ -582,15 +635,21 @@
       });
       if (prevSt && [...stFilter.options].some(o => o.value === prevSt)) stFilter.value = prevSt;
 
-      // Populate Date Dropdown
       const dFilter = document.getElementById("dateFilter");
       const prevDate = dFilter.value;
-      dFilter.innerHTML = `<option value="ALL">All Dates (Historical + Today)</option>`;
+      dFilter.innerHTML = `<option value="${res.todayDate}">${res.todayDate} (Today Only)</option>`;
       (res.availableDates || []).forEach(d => {
-        const label = d === res.todayDate ? `${d} (Today)` : d;
-        dFilter.innerHTML += `<option value="${d}">${label}</option>`;
+        if (d !== res.todayDate) {
+          dFilter.innerHTML += `<option value="${d}">${d}</option>`;
+        }
       });
-      if (prevDate && [...dFilter.options].some(o => o.value === prevDate)) dFilter.value = prevDate;
+      dFilter.innerHTML += `<option value="ALL">All Dates (Historical + Today)</option>`;
+
+      if (prevDate && prevDate !== "TODAY" && [...dFilter.options].some(o => o.value === prevDate)) {
+        dFilter.value = prevDate;
+      } else {
+        dFilter.value = res.todayDate;
+      }
 
       renderAllViews();
     } catch (err) {
@@ -601,11 +660,18 @@
   function getFilteredParcels() {
     const stVal = document.getElementById("stationFilter").value;
     const dtVal = document.getElementById("dateFilter").value;
+    const today = DASHBOARD_DATA.todayDate || "";
     document.getElementById("scopeLabel").textContent = `Scope: ${stVal} • Date: ${dtVal}`;
 
     return (DASHBOARD_DATA.parcels || []).filter(p => {
       if (stVal && stVal !== "ALL" && p.stationId !== stVal) return false;
-      if (dtVal && dtVal !== "ALL" && p.recordDate !== dtVal) return false;
+      if (dtVal && dtVal !== "ALL") {
+        if (dtVal === today) {
+          if (p.recordDate !== today && !p.isCarryForward) return false;
+        } else {
+          if (p.recordDate !== dtVal) return false;
+        }
+      }
       return true;
     });
   }
@@ -613,7 +679,6 @@
   function renderAllViews() {
     const parcels = getFilteredParcels();
 
-    // 1. KPIs
     let total = parcels.length, done = 0, photos = 0, fallback = 0, pending = 0, carryFwd = 0;
     let totalVal = 0, pendingVal = 0, carryFwdVal = 0;
 
@@ -644,7 +709,6 @@
     document.getElementById("kpiPending").textContent = pending.toLocaleString("en-IN");
     document.getElementById("kpiPendingVal").textContent = `Risk: ₹${pendingVal.toLocaleString("en-IN")}`;
 
-    // 2. ₹1+ LOSS PREVENTION RED ALERT BANNER
     const riskParcels = parcels
       .filter(p => p.btsStatus === "Pending" && Number(p.amount) >= 1)
       .sort((a, b) => Number(b.amount) - Number(a.amount));
@@ -668,7 +732,6 @@
       banner.classList.add("hidden");
     }
 
-    // 3. ASSOCIATE (DA) REPORT + EOD GATE-PASS
     const daMap = {};
     parcels.forEach(p => {
       const key = `${p.stationName}__${p.associateId}__${p.associateName}`;
@@ -725,10 +788,7 @@
       `;
     }).join("");
 
-    // 4. COPY-FORWARD EOD SUMMARY TEXT
     buildCopyForwardEodText(parcels, total, done, pending, pendingVal);
-
-    // 5. PARCELS TABLE & DA QUICK LIST
     renderParcelsAndDaLists(parcels);
   }
 
@@ -760,7 +820,7 @@
 
     const nowTime = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
     let txt = `📦 *eDelivery BTS & EOD Summary Report*\n🕒 ${nowTime}\n`;
-    txt += `Total Picked: *${total}* | BTS Done: *${done}* | Pending: *${pending}* | Pending Value: *₹${pendingVal.toLocaleString("en-IN")}*\n`;
+    txt += `Total Pickup Uploaded: *${total}* | BTS Done: *${done}* | Pending: *${pending}* | Pending Value: *₹${pendingVal.toLocaleString("en-IN")}*\n`;
     txt += `------------------------------------\n`;
 
     txt += `🏢 *STATION-WISE SUMMARY:*\n`;
@@ -860,7 +920,6 @@ Verified By : ${CURRENT_USER.fullName}`;
       `;
     }).join("");
 
-    // DA Quick Fill List
     const pendingForDa = parcels.filter(p => p.btsStatus === "Pending");
     document.getElementById("daPendingQuickList").innerHTML = pendingForDa.length === 0
       ? `<p class="text-xs text-slate-500">No pending parcels assigned.</p>`
@@ -875,7 +934,6 @@ Verified By : ${CURRENT_USER.fullName}`;
         </div>
       `).join("");
 
-    // Photo Logs
     document.getElementById("photoLogsGrid").innerHTML = (DASHBOARD_DATA.photoLogs || []).slice(0, 30).map(ph => `
       <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
         <div class="font-mono font-bold text-emerald-400">${ph.trackingId}</div>
@@ -892,20 +950,20 @@ Verified By : ${CURRENT_USER.fullName}`;
     document.getElementById("daAddressInput").value = addr;
   }
 
-  // SCANNER + OFFLINE QUEUE HANDLER
+  // REAL-TIME ZERO-LAG PC & MOBILE SCANNER ENGINE
   function startCameraScanner() {
     if (html5QrObj) return;
     html5QrObj = new Html5Qrcode("qrReaderBox");
     html5QrObj.start(
       { facingMode: "environment" },
-      { fps: 12, qrbox: { width: 250, height: 150 } },
+      { fps: 15, qrbox: { width: 250, height: 150 } },
       (decodedText) => {
         const now = Date.now();
-        if (now - lastScanTime < 1100) return;
-        lastScanTime = now;
-        processScanCode(decodedText);
+        if (now - lastCamScanTime < 900) return;
+        lastCamScanTime = now;
+        processScanCodeInstant(decodedText);
       }
-    ).catch(err => alert("Camera Error: " + err + "\nChrome address bar ke left icon se Camera Allow karein."));
+    ).catch(err => alert("Camera Error: " + err));
   }
 
   function stopCameraScanner() {
@@ -918,55 +976,87 @@ Verified By : ${CURRENT_USER.fullName}`;
     e.preventDefault();
     const inp = document.getElementById("manualBarcodeInput");
     const code = inp.value.trim();
-    if (!code) return;
     inp.value = "";
-    processScanCode(code);
+    inp.focus();
+    if (!code) return;
+    processScanCodeInstant(code);
   }
 
-  async function processScanCode(code) {
+  function prependLiveStream(code, label, isOk) {
+    const stream = document.getElementById("liveScanStream");
+    if (!stream) return;
+    const t = new Date().toLocaleTimeString("en-IN");
+    const row = `<div class="px-2.5 py-1 rounded bg-slate-900/90 border ${isOk ? 'border-emerald-500/40 text-emerald-300' : 'border-red-500/40 text-red-300'} flex justify-between">
+      <span><b>${code}</b> — ${label}</span>
+      <span class="text-slate-500">${t}</span>
+    </div>`;
+    stream.innerHTML = row + stream.innerHTML;
+  }
+
+  function processScanCodeInstant(rawCode) {
+    const code = String(rawCode || "").replace(/\s+/g, "").trim().toUpperCase();
+    if (!code) return;
+
     const isFallback = document.getElementById("fallbackToggle").checked;
     const prefSt = document.getElementById("stationFilter").value;
     const banner = document.getElementById("scanFeedbackBanner");
     const offlineTime = new Date().toISOString().replace("T", " ").substring(0, 19);
 
-    if (!navigator.onLine) {
-      const q = getOfflineQueue();
-      q.push({ code, isFallback, preferredStationId: prefSt, offlineTime });
-      saveOfflineQueue(q);
-      banner.className = "p-3 rounded-xl bg-amber-950 border border-amber-500 text-center text-xs font-bold text-amber-200";
-      banner.textContent = `📥 OFFLINE SAVED (${q.length} in queue): ${code}`;
-      return;
+    const parcel = PARCEL_INDEX_MAP.get(code);
+    if (parcel) {
+      if (parcel.btsStatus !== "Pending") {
+        playScanBeep("ERR");
+        banner.className = "p-3.5 rounded-xl bg-amber-950 border border-amber-500 text-center text-sm font-black text-amber-300 mb-3";
+        banner.textContent = `⚠️ DUPLICATE! ${code} (${parcel.btsStatus})`;
+        prependLiveStream(code, `DUPLICATE (${parcel.btsStatus})`, false);
+        return;
+      }
+
+      const newStatus = isFallback ? "Fallback Resolved" : "BTS Done";
+      parcel.btsStatus = newStatus;
+      parcel.scanTime = offlineTime;
+      if (!parcel.recordDate || parcel.recordDate === "HISTORICAL_LEGACY") {
+        parcel.recordDate = DASHBOARD_DATA.todayDate;
+      }
+
+      playScanBeep("OK");
+      banner.className = "p-3.5 rounded-xl bg-emerald-950 border border-emerald-500 text-center text-sm font-black text-emerald-300 mb-3";
+      banner.textContent = `✅ ${newStatus.toUpperCase()}! ${code} • DA: ${parcel.associateName} (₹${parcel.amount})`;
+      prependLiveStream(code, `${newStatus} • ${parcel.associateName}`, true);
+      renderAllViews();
+    } else if (isFallback) {
+      playScanBeep("OK");
+      banner.className = "p-3.5 rounded-xl bg-emerald-950 border border-emerald-500 text-center text-sm font-black text-emerald-300 mb-3";
+      banner.textContent = `✅ FALLBACK QR QUEUED: ${code}`;
+      prependLiveStream(code, "Square QR Fallback", true);
+    } else {
+      playScanBeep("ERR");
+      banner.className = "p-3.5 rounded-xl bg-red-950 border border-red-500 text-center text-sm font-black text-red-300 mb-3";
+      banner.textContent = `❌ UNMANIFESTED PARCEL! ${code} (Not in MPD)`;
+      prependLiveStream(code, "UNMANIFESTED", false);
     }
 
-    banner.textContent = `Scanning ${code}...`;
-    try {
-      const res = await apiCall("scanParcel", { code, isFallback, preferredStationId: prefSt });
-      if (res.status === "SUCCESS" || res.status === "FALLBACK") {
-        banner.className = "p-3 rounded-xl bg-emerald-950 border border-emerald-500 text-center text-xs font-bold text-emerald-300";
-      } else {
-        banner.className = "p-3 rounded-xl bg-red-950 border border-red-500 text-center text-xs font-bold text-red-300";
-      }
-      banner.textContent = `${code} → ${res.message || res.error}`;
-    } catch (err) {
-      const q = getOfflineQueue();
-      q.push({ code, isFallback, preferredStationId: prefSt, offlineTime });
-      saveOfflineQueue(q);
-      banner.className = "p-3 rounded-xl bg-amber-950 border border-amber-500 text-center text-xs font-bold text-amber-200";
-      banner.textContent = `📥 NETWORK DROP — QUEUED OFFLINE (${q.length}): ${code}`;
-    }
+    const q = getOfflineQueue();
+    q.push({ code, isFallback, preferredStationId: prefSt, offlineTime });
+    saveOfflineQueue(q);
   }
 
   async function syncOfflineScanQueue() {
     const q = getOfflineQueue();
-    if (!q.length || !navigator.onLine) return;
+    if (!q.length || !navigator.onLine || isBgSyncing) return;
+    isBgSyncing = true;
+    const batch = q.slice(0, 25);
     try {
-      const res = await apiCall("syncOfflineScans", { scans: q });
+      const res = await apiCall("syncOfflineScans", { scans: batch });
       if (res.success) {
-        saveOfflineQueue([]);
-        alert(`✅ ${res.synced} Offline Scans successfully server par sync ho gaye!`);
-        fetchDashboardData();
+        const remaining = getOfflineQueue().slice(batch.length);
+        saveOfflineQueue(remaining);
       }
-    } catch (e) {}
+    } catch (e) {
+    } finally {
+      isBgSyncing = false;
+      updateOfflineBadge();
+    }
   }
 
   // ADMIN & DA ACTIONS
@@ -997,12 +1087,16 @@ Verified By : ${CURRENT_USER.fullName}`;
 
   async function handleMpdFileUpload(e) {
     e.preventDefault();
-    const file = document.getElementById("mpdFileInput").files[0];
+    const fileInput = document.getElementById("mpdFileInput");
+    const file = fileInput.files[0];
     const targetStationId = document.getElementById("mpdTargetStation").value;
     if (!file) return;
+
     const btn = document.getElementById("mpdUploadBtn");
+    const confirmBox = document.getElementById("mpdConfirmBox");
+    confirmBox.classList.add("hidden");
     btn.disabled = true;
-    btn.textContent = "Uploading...";
+    btn.textContent = "⏳ Uploading File...";
 
     const reader = new FileReader();
     reader.onload = async (evt) => {
@@ -1018,9 +1112,25 @@ Verified By : ${CURRENT_USER.fullName}`;
           amount: r["Amount"] || r["COD"] || 0,
           pickupStatus: r["PickupStatus"] || "Pickup Done"
         }));
+
         const res = await apiCall("uploadMPD", { records, targetStationId });
-        alert(res.success ? `✅ Added: ${res.added} | Duplicates Skipped: ${res.duplicatesSkipped}` : "❌ " + res.error);
-        if (res.success) fetchDashboardData();
+        if (res.success) {
+          playScanBeep("OK");
+          confirmBox.innerHTML = `
+            <div class="font-black text-emerald-300 text-sm">✅ FILE UPLOAD CONFIRMED!</div>
+            <div>📄 File: <b>${file.name}</b></div>
+            <div>📦 Total New Parcels Added: <b>${res.added}</b></div>
+            <div>🔁 Duplicates Skipped: <b>${res.duplicatesSkipped}</b></div>
+            <div>📅 Date: <b>${res.uploadDate}</b> • 🕒 Time: <b>${res.timestamp}</b></div>
+          `;
+          confirmBox.classList.remove("hidden");
+          fileInput.value = "";
+          alert(`✅ Upload Successful!\nNew Parcels Added: ${res.added}\nDuplicates Skipped: ${res.duplicatesSkipped}`);
+          await fetchDashboardData();
+        } else {
+          playScanBeep("ERR");
+          alert("❌ Upload Failed: " + res.error);
+        }
       } catch (err) {
         alert("File parse error: " + err.message);
       } finally {
