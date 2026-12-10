@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>eDelivery BTS Pro Master v15.4</title>
+  <title>eDelivery BTS Pro Master v15.5</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
@@ -17,7 +17,7 @@
 <body class="min-h-screen pb-10">
 
 <script>
-  // DEPLOYED APPS SCRIPT WEB APP URL (v15.4)
+  // DEPLOYED APPS SCRIPT WEB APP URL (v15.5)
   const API_URL = "https://script.google.com/macros/s/AKfycbydE7UScJfrjFLNXadgVdXV2BV_adBcKEwvjLS6xGd1NkQXcHda8D9Is3ycVQyk7cZL/exec";
 </script>
 
@@ -28,7 +28,7 @@
       <div class="w-11 h-11 rounded-xl bg-emerald-600 flex items-center justify-center font-black text-xl text-white">eD</div>
       <div>
         <h1 class="text-xl font-bold text-white">eDelivery BTS Pro Master</h1>
-        <p class="text-xs text-emerald-400 font-semibold">v15.4 ENTERPRISE • REAL-TIME HUB</p>
+        <p class="text-xs text-emerald-400 font-semibold">v15.5 ENTERPRISE • REAL-TIME HUB</p>
       </div>
     </div>
     <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
@@ -61,7 +61,7 @@
       <div>
         <div class="flex items-center gap-2">
           <h1 class="font-bold text-base sm:text-lg text-white">eDelivery BTS Pro Master</h1>
-          <span class="px-2 py-0.5 text-[10px] font-bold bg-teal-900/80 text-teal-300 border border-teal-500/40 rounded-md">v15.4 REAL-TIME</span>
+          <span class="px-2 py-0.5 text-[10px] font-bold bg-teal-900/80 text-teal-300 border border-teal-500/40 rounded-md">v15.5 REAL-TIME</span>
         </div>
         <p id="userHeaderInfo" class="text-xs text-slate-400"></p>
       </div>
@@ -105,44 +105,38 @@
     </div>
   </div>
 
-  <!-- 6 KPI CARDS (TODAY FRESH PICKUP SEPARATE + YESTERDAY CARRY-FWD SEPARATE) -->
+  <!-- 6 KPI CARDS -->
   <div id="kpiGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mb-3">
-    <!-- BOX 1: TODAY FRESH PICKUP DONE UPLOADED -->
     <div class="glass-card p-3.5 rounded-2xl border-cyan-500/40 bg-cyan-950/20">
       <div class="text-[11px] text-cyan-300 font-semibold">Today Fresh Pickup Uploaded</div>
       <div id="kpiFreshToday" class="text-2xl font-black text-cyan-400 mt-0.5">0</div>
       <div id="kpiFreshTodayVal" class="text-[11px] text-cyan-300/80 mt-0.5">Fresh Value: ₹0</div>
     </div>
 
-    <!-- BOX 2: YESTERDAY CARRY-FORWARD -->
     <div class="glass-card p-3.5 rounded-2xl border-purple-500/40 bg-purple-950/20">
       <div class="text-[11px] text-purple-300 font-semibold">Yesterday Carry-Fwd</div>
       <div id="kpiCarryFwd" class="text-2xl font-black text-purple-400 mt-0.5">0</div>
       <div id="kpiCarryFwdVal" class="text-[11px] text-purple-300/80 mt-0.5">Old Risk: ₹0</div>
     </div>
 
-    <!-- BOX 3: GRAND TOTAL ACTIVE (FRESH + CARRY-FWD) -->
     <div class="glass-card p-3.5 rounded-2xl">
       <div class="text-[11px] text-slate-400 font-semibold">Grand Total Active</div>
       <div id="kpiTotal" class="text-2xl font-black text-white mt-0.5">0</div>
       <div id="kpiTotalVal" class="text-[11px] text-slate-400 mt-0.5">Total Value: ₹0</div>
     </div>
 
-    <!-- BOX 4: BTS VERIFIED -->
     <div class="glass-card p-3.5 rounded-2xl border-emerald-500/30">
       <div class="text-[11px] text-emerald-400 font-semibold">BTS Verified</div>
       <div id="kpiDone" class="text-2xl font-black text-emerald-400 mt-0.5">0</div>
       <div id="kpiClearPct" class="text-[11px] text-slate-400 mt-0.5">0.0% Cleared</div>
     </div>
 
-    <!-- BOX 5: DA PHOTO PROOFS & FALLBACK -->
     <div class="glass-card p-3.5 rounded-2xl border-sky-500/30">
       <div class="text-[11px] text-sky-400 font-semibold">Photo Proofs / Fallback</div>
       <div id="kpiPhotosFallback" class="text-2xl font-black text-sky-400 mt-0.5">0 / 0</div>
       <div class="text-[11px] text-slate-400 mt-0.5">DA Proof • Square QR</div>
     </div>
 
-    <!-- BOX 6: PENDING BTS (₹1+) -->
     <div class="glass-card p-3.5 rounded-2xl border-red-500/40 bg-red-950/20">
       <div class="text-[11px] text-red-400 font-semibold">Pending BTS (₹1+)</div>
       <div id="kpiPending" class="text-2xl font-black text-red-400 mt-0.5">0</div>
@@ -150,7 +144,7 @@
     </div>
   </div>
 
-  <!-- LOSS PREVENTION ALERT BANNER -->
+  <!-- LOSS PREVENTION ALERT BANNER (WITH DA NAME + DRIVER ID) -->
   <div id="lossAlertBanner" class="hidden glass-card border-red-500/70 bg-red-950/50 p-3.5 rounded-2xl mb-3">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
       <div class="flex items-center gap-2">
@@ -163,7 +157,7 @@
         Inspect Pending Parcels →
       </button>
     </div>
-    <div id="lossAlertCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 max-h-36 overflow-y-auto text-xs"></div>
+    <div id="lossAlertCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 max-h-44 overflow-y-auto text-xs"></div>
   </div>
 
   <!-- NAVIGATION TABS -->
@@ -213,7 +207,7 @@
           <p class="text-xs text-slate-400">Pending = 0 hone par hi EOD Cleared Gate-Pass generate hoga</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <input id="daSearchInput" oninput="renderAllViews()" type="text" placeholder="Search DA Name, ID or Supervisor..."
+          <input id="daSearchInput" oninput="renderAllViews()" type="text" placeholder="Search DA Name, Driver ID or Supervisor..."
             class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
           <button onclick="exportDaReportExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-xs font-bold text-white">
             ⬇ Export DA Report (.xlsx)
@@ -229,8 +223,8 @@
           <thead>
             <tr class="border-b border-slate-800 text-slate-400">
               <th class="py-2.5 px-2">Station</th>
-              <th class="py-2.5 px-2">Associate Name</th>
-              <th class="py-2.5 px-2">Associate ID</th>
+              <th class="py-2.5 px-2">DA Name</th>
+              <th class="py-2.5 px-2">Driver ID</th>
               <th class="py-2.5 px-2">Supervisor</th>
               <th class="py-2.5 px-2 text-right">Assigned</th>
               <th class="py-2.5 px-2 text-right">BTS Done</th>
@@ -303,7 +297,7 @@
           <option value="CARRY_FWD">Only Yesterday Carry-Forward</option>
           <option value="ALL">All Parcels</option>
         </select>
-        <input id="parcelSearchInput" oninput="renderAllViews()" type="text" placeholder="Search AWB, Seller, DA..."
+        <input id="parcelSearchInput" oninput="renderAllViews()" type="text" placeholder="Search AWB, Seller, DA Name or ID..."
           class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
       </div>
     </div>
@@ -312,7 +306,8 @@
         <thead>
           <tr class="border-b border-slate-800 text-slate-400">
             <th class="py-2 px-2">Tracking ID</th>
-            <th class="py-2 px-2">Associate (DA)</th>
+            <th class="py-2 px-2">DA Name</th>
+            <th class="py-2 px-2">Driver ID</th>
             <th class="py-2 px-2">Seller Name</th>
             <th class="py-2 px-2 text-right">Amount (₹)</th>
             <th class="py-2 px-2">Batch / Risk Flag</th>
@@ -390,8 +385,8 @@
           <select id="newUstation" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"></select>
         </div>
         <div class="grid grid-cols-2 gap-2">
-          <input id="newUfullname" type="text" placeholder="Full Name" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
-          <input id="newUassocId" type="text" placeholder="Associate ID (A21...)" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+          <input id="newUfullname" type="text" placeholder="DA Full Name" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+          <input id="newUassocId" type="text" placeholder="Driver ID (A1I09...)" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
         </div>
         <input id="newUsupervisor" type="text" placeholder="Supervisor Name (e.g. Adnan / Amir)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
         <button type="submit" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white">
@@ -685,7 +680,6 @@
   function renderAllViews() {
     const parcels = getFilteredParcels();
 
-    // SEPARATE METRICS: TODAY FRESH PICKUP vs YESTERDAY CARRY-FORWARD vs GRAND TOTAL
     let freshToday = 0, freshTodayVal = 0;
     let carryFwd = 0, carryFwdVal = 0;
     let total = parcels.length, totalVal = 0;
@@ -724,6 +718,7 @@
     document.getElementById("kpiPending").textContent = pending.toLocaleString("en-IN");
     document.getElementById("kpiPendingVal").textContent = `Risk: ₹${pendingVal.toLocaleString("en-IN")}`;
 
+    // LOSS PREVENTION ALERT CARDS (DA NAME + DRIVER ID BOTH SHOWN CLEARLY)
     const riskParcels = parcels
       .filter(p => p.btsStatus === "Pending" && Number(p.amount) >= 1)
       .sort((a, b) => Number(b.amount) - Number(a.amount));
@@ -734,13 +729,14 @@
       document.getElementById("lossAlertSummaryText").textContent =
         `${riskParcels.length} Parcels (≥ ₹1) Pending BTS • Total Financial Exposure: ₹${pendingVal.toLocaleString("en-IN")}`;
       document.getElementById("lossAlertCards").innerHTML = riskParcels.slice(0, 12).map(p => `
-        <div class="p-2.5 rounded-xl bg-slate-950/90 border border-red-500/70">
+        <div class="p-2.5 rounded-xl bg-slate-950/90 border border-red-500/70 space-y-0.5">
           <div class="flex justify-between items-center mb-1">
             <span class="font-mono font-bold text-white">${p.trackingId}</span>
             <span class="px-2 py-0.5 rounded bg-red-600 text-white font-black text-[10px]">₹${Number(p.amount).toLocaleString("en-IN")}</span>
           </div>
-          <div class="text-slate-300 truncate">DA: <b>${p.associateName}</b></div>
-          <div class="text-slate-400 truncate">Seller: ${p.sellerName || "N/A"}</div>
+          <div class="text-slate-200 truncate">DA Name: <b>${p.associateName || "Unassigned"}</b></div>
+          <div class="text-amber-300 font-mono text-[11px] truncate">Driver ID: <b>${p.associateId || "N/A"}</b></div>
+          <div class="text-slate-400 truncate">Seller: ${p.sellerName || "-"}</div>
         </div>
       `).join("");
     } else {
@@ -791,8 +787,8 @@
         <tr class="hover:bg-slate-900/60">
           <td class="py-2.5 px-2 font-semibold text-slate-300">${d.station}</td>
           <td class="py-2.5 px-2 font-bold text-white">${d.name}</td>
-          <td class="py-2.5 px-2 font-mono text-slate-400">${d.id}</td>
-          <td class="py-2.5 px-2 text-amber-300">${d.supervisor}</td>
+          <td class="py-2.5 px-2 font-mono text-amber-300">${d.id}</td>
+          <td class="py-2.5 px-2 text-slate-300">${d.supervisor}</td>
           <td class="py-2.5 px-2 text-right font-bold">${d.assigned}</td>
           <td class="py-2.5 px-2 text-right text-emerald-400 font-bold">${d.done}</td>
           <td class="py-2.5 px-2 text-right text-sky-400">${d.photo}</td>
@@ -851,9 +847,9 @@
 
     if (pendingList.length > 0) {
       pendingList.sort((a, b) => Number(b.amount) - Number(a.amount));
-      txt += `\n🚨 *PENDING PARCELS (Tracking ID | Seller | ₹ Value):*\n`;
+      txt += `\n🚨 *PENDING PARCELS (Tracking ID | Seller | ₹ | DA Name & ID):*\n`;
       pendingList.slice(0, 40).forEach((p, i) => {
-        txt += `${i + 1}. ${p.trackingId} | ${p.sellerName || "N/A"} | ₹${Number(p.amount).toLocaleString("en-IN")} (${p.associateName})\n`;
+        txt += `${i + 1}. ${p.trackingId} | ${p.sellerName || "N/A"} | ₹${Number(p.amount).toLocaleString("en-IN")} | ${p.associateName} (${p.associateId})\n`;
       });
       if (pendingList.length > 40) {
         txt += `...and ${pendingList.length - 40} more pending parcels.\n`;
@@ -885,8 +881,8 @@
 Status      : ✅ EOD CLEARED (NO DUES)
 Date/Time   : ${nowStr}
 Station     : ${daObj.station}
-Associate   : ${daObj.name}
-Assoc ID    : ${daObj.id}
+DA Name     : ${daObj.name}
+Driver ID   : ${daObj.id}
 Supervisor  : ${daObj.supervisor}
 ------------------------------------
 Total Assigned : ${daObj.assigned}
@@ -914,7 +910,7 @@ Verified By : ${CURRENT_USER.fullName}`;
       if (statusF === "PENDING" && p.btsStatus !== "Pending") return false;
       if (statusF === "TODAY_FRESH" && p.isCarryForward) return false;
       if (statusF === "CARRY_FWD" && !p.isCarryForward) return false;
-      if (q && !p.trackingId.toLowerCase().includes(q) && !p.sellerName.toLowerCase().includes(q) && !p.associateName.toLowerCase().includes(q)) return false;
+      if (q && !p.trackingId.toLowerCase().includes(q) && !p.sellerName.toLowerCase().includes(q) && !p.associateName.toLowerCase().includes(q) && !p.associateId.toLowerCase().includes(q)) return false;
       return true;
     });
 
@@ -928,7 +924,8 @@ Verified By : ${CURRENT_USER.fullName}`;
       return `
         <tr class="hover:bg-slate-900/60">
           <td class="py-2 px-2 font-mono font-bold text-white">${p.trackingId}</td>
-          <td class="py-2 px-2 text-slate-300">${p.associateName}</td>
+          <td class="py-2 px-2 font-semibold text-slate-200">${p.associateName}</td>
+          <td class="py-2 px-2 font-mono text-amber-300">${p.associateId}</td>
           <td class="py-2 px-2 text-slate-400">${p.sellerName || "-"}</td>
           <td class="py-2 px-2 text-right font-bold">₹${Number(p.amount).toLocaleString("en-IN")}</td>
           <td class="py-2 px-2">${batchTag}${riskTag}</td>
@@ -954,7 +951,7 @@ Verified By : ${CURRENT_USER.fullName}`;
     document.getElementById("photoLogsGrid").innerHTML = (DASHBOARD_DATA.photoLogs || []).slice(0, 30).map(ph => `
       <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
         <div class="font-mono font-bold text-emerald-400">${ph.trackingId}</div>
-        <div class="text-slate-300">DA: ${ph.associateName} • ₹${ph.amount}</div>
+        <div class="text-slate-300">DA: ${ph.associateName} (${ph.associateId}) • ₹${ph.amount}</div>
         <a href="${ph.url}" target="_blank" class="inline-block mt-1.5 text-sky-400 underline font-semibold">View Drive Proof →</a>
       </div>
     `).join("");
@@ -1037,8 +1034,8 @@ Verified By : ${CURRENT_USER.fullName}`;
 
       playScanBeep("OK");
       banner.className = "p-3.5 rounded-xl bg-emerald-950 border border-emerald-500 text-center text-sm font-black text-emerald-300 mb-3";
-      banner.textContent = `✅ ${newStatus.toUpperCase()}! ${code} • DA: ${parcel.associateName} (₹${parcel.amount})`;
-      prependLiveStream(code, `${newStatus} • ${parcel.associateName}`, true);
+      banner.textContent = `✅ ${newStatus.toUpperCase()}! ${code} • DA: ${parcel.associateName} (${parcel.associateId})`;
+      prependLiveStream(code, `${newStatus} • ${parcel.associateName} (${parcel.associateId})`, true);
       renderAllViews();
     } else if (isFallback) {
       playScanBeep("OK");
@@ -1121,7 +1118,7 @@ Verified By : ${CURRENT_USER.fullName}`;
         const records = rows.map(r => ({
           trackingId: r["TrackingID"] || r["Tracking ID"] || r["AWB"] || Object.values(r)[0],
           associateName: r["AssociateName"] || r["Associate Name"] || r["DA Name"] || "",
-          associateId: r["AssociateID"] || r["Associate ID"] || r["DA ID"] || "",
+          associateId: r["AssociateID"] || r["Associate ID"] || r["DA ID"] || r["Driver ID"] || "",
           sellerName: r["SellerName"] || r["Seller Name"] || r["Seller"] || "",
           address: r["Address"] || "",
           amount: r["Amount"] || r["COD"] || 0,
@@ -1192,7 +1189,7 @@ Verified By : ${CURRENT_USER.fullName}`;
     const rows = [...document.querySelectorAll("#daReportBody tr")].map(tr => {
       const cells = [...tr.querySelectorAll("td")].map(td => td.innerText.trim());
       return {
-        Station: cells[0], AssociateName: cells[1], AssociateID: cells[2],
+        Station: cells[0], DAName: cells[1], DriverID: cells[2],
         Supervisor: cells[3], Assigned: cells[4], BTSDone: cells[5],
         PhotoProof: cells[6], Pending: cells[7], PendingValue: cells[8], GatePass: cells[9]
       };
