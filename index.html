@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>eDelivery BTS Pro Master v15.1</title>
+  <title>eDelivery BTS Pro Master v15.4</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
@@ -17,7 +17,7 @@
 <body class="min-h-screen pb-10">
 
 <script>
-  // DEPLOYED APPS SCRIPT WEB APP URL (v15.1)
+  // DEPLOYED APPS SCRIPT WEB APP URL (v15.4)
   const API_URL = "https://script.google.com/macros/s/AKfycbydE7UScJfrjFLNXadgVdXV2BV_adBcKEwvjLS6xGd1NkQXcHda8D9Is3ycVQyk7cZL/exec";
 </script>
 
@@ -28,7 +28,7 @@
       <div class="w-11 h-11 rounded-xl bg-emerald-600 flex items-center justify-center font-black text-xl text-white">eD</div>
       <div>
         <h1 class="text-xl font-bold text-white">eDelivery BTS Pro Master</h1>
-        <p class="text-xs text-emerald-400 font-semibold">v15.1 ENTERPRISE • REAL-TIME HUB</p>
+        <p class="text-xs text-emerald-400 font-semibold">v15.4 ENTERPRISE • REAL-TIME HUB</p>
       </div>
     </div>
     <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
@@ -61,7 +61,7 @@
       <div>
         <div class="flex items-center gap-2">
           <h1 class="font-bold text-base sm:text-lg text-white">eDelivery BTS Pro Master</h1>
-          <span class="px-2 py-0.5 text-[10px] font-bold bg-teal-900/80 text-teal-300 border border-teal-500/40 rounded-md">v15.1 REAL-TIME</span>
+          <span class="px-2 py-0.5 text-[10px] font-bold bg-teal-900/80 text-teal-300 border border-teal-500/40 rounded-md">v15.4 REAL-TIME</span>
         </div>
         <p id="userHeaderInfo" class="text-xs text-slate-400"></p>
       </div>
@@ -105,33 +105,44 @@
     </div>
   </div>
 
-  <!-- 6 KPI CARDS -->
+  <!-- 6 KPI CARDS (TODAY FRESH PICKUP SEPARATE + YESTERDAY CARRY-FWD SEPARATE) -->
   <div id="kpiGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mb-3">
-    <div class="glass-card p-3.5 rounded-2xl">
-      <div class="text-[11px] text-slate-400 font-semibold">Total Pickup Done Uploaded</div>
-      <div id="kpiTotal" class="text-2xl font-black text-white mt-0.5">0</div>
-      <div id="kpiTotalVal" class="text-[11px] text-slate-400 mt-0.5">Value: ₹0</div>
+    <!-- BOX 1: TODAY FRESH PICKUP DONE UPLOADED -->
+    <div class="glass-card p-3.5 rounded-2xl border-cyan-500/40 bg-cyan-950/20">
+      <div class="text-[11px] text-cyan-300 font-semibold">Today Fresh Pickup Uploaded</div>
+      <div id="kpiFreshToday" class="text-2xl font-black text-cyan-400 mt-0.5">0</div>
+      <div id="kpiFreshTodayVal" class="text-[11px] text-cyan-300/80 mt-0.5">Fresh Value: ₹0</div>
     </div>
-    <div class="glass-card p-3.5 rounded-2xl border-emerald-500/30">
-      <div class="text-[11px] text-emerald-400 font-semibold">BTS Verified</div>
-      <div id="kpiDone" class="text-2xl font-black text-emerald-400 mt-0.5">0</div>
-      <div id="kpiClearPct" class="text-[11px] text-slate-400 mt-0.5">0.0% Cleared</div>
-    </div>
-    <div class="glass-card p-3.5 rounded-2xl border-sky-500/30">
-      <div class="text-[11px] text-sky-400 font-semibold">DA Photo Proofs</div>
-      <div id="kpiPhotos" class="text-2xl font-black text-sky-400 mt-0.5">0</div>
-      <div id="kpiPhotosSub" class="text-[11px] text-slate-400 mt-0.5">Field Handovers</div>
-    </div>
-    <div class="glass-card p-3.5 rounded-2xl border-amber-500/30">
-      <div class="text-[11px] text-amber-400 font-semibold">Fallback Resolved</div>
-      <div id="kpiFallback" class="text-2xl font-black text-amber-400 mt-0.5">0</div>
-      <div id="kpiFallbackSub" class="text-[11px] text-slate-400 mt-0.5">Square QR Scans</div>
-    </div>
+
+    <!-- BOX 2: YESTERDAY CARRY-FORWARD -->
     <div class="glass-card p-3.5 rounded-2xl border-purple-500/40 bg-purple-950/20">
       <div class="text-[11px] text-purple-300 font-semibold">Yesterday Carry-Fwd</div>
       <div id="kpiCarryFwd" class="text-2xl font-black text-purple-400 mt-0.5">0</div>
       <div id="kpiCarryFwdVal" class="text-[11px] text-purple-300/80 mt-0.5">Old Risk: ₹0</div>
     </div>
+
+    <!-- BOX 3: GRAND TOTAL ACTIVE (FRESH + CARRY-FWD) -->
+    <div class="glass-card p-3.5 rounded-2xl">
+      <div class="text-[11px] text-slate-400 font-semibold">Grand Total Active</div>
+      <div id="kpiTotal" class="text-2xl font-black text-white mt-0.5">0</div>
+      <div id="kpiTotalVal" class="text-[11px] text-slate-400 mt-0.5">Total Value: ₹0</div>
+    </div>
+
+    <!-- BOX 4: BTS VERIFIED -->
+    <div class="glass-card p-3.5 rounded-2xl border-emerald-500/30">
+      <div class="text-[11px] text-emerald-400 font-semibold">BTS Verified</div>
+      <div id="kpiDone" class="text-2xl font-black text-emerald-400 mt-0.5">0</div>
+      <div id="kpiClearPct" class="text-[11px] text-slate-400 mt-0.5">0.0% Cleared</div>
+    </div>
+
+    <!-- BOX 5: DA PHOTO PROOFS & FALLBACK -->
+    <div class="glass-card p-3.5 rounded-2xl border-sky-500/30">
+      <div class="text-[11px] text-sky-400 font-semibold">Photo Proofs / Fallback</div>
+      <div id="kpiPhotosFallback" class="text-2xl font-black text-sky-400 mt-0.5">0 / 0</div>
+      <div class="text-[11px] text-slate-400 mt-0.5">DA Proof • Square QR</div>
+    </div>
+
+    <!-- BOX 6: PENDING BTS (₹1+) -->
     <div class="glass-card p-3.5 rounded-2xl border-red-500/40 bg-red-950/20">
       <div class="text-[11px] text-red-400 font-semibold">Pending BTS (₹1+)</div>
       <div id="kpiPending" class="text-2xl font-black text-red-400 mt-0.5">0</div>
@@ -249,7 +260,6 @@
         </label>
       </div>
 
-      <!-- PC BARCODE GUN INPUT (ALWAYS AUTO-FOCUSED ON SCANNER TAB) -->
       <form onsubmit="handleManualScanSubmit(event)" class="flex gap-2 mb-3">
         <input id="manualBarcodeInput" type="text" autocomplete="off" placeholder="🔫 PC SCANNER READY — SCAN BARCODE HERE..."
           class="flex-1 px-4 py-3.5 rounded-xl bg-slate-900 border-2 border-emerald-500/70 text-base font-mono uppercase text-white focus:border-emerald-400 outline-none shadow-inner" />
@@ -262,7 +272,6 @@
         Ready for Instant BTS Scanning (0ms Delay)
       </div>
 
-      <!-- RECENT INSTANT SCAN FEED -->
       <div class="mb-3">
         <div class="flex justify-between items-center text-[11px] text-slate-400 mb-1.5">
           <span>Live Session Scan Stream</span>
@@ -290,6 +299,7 @@
       <div class="flex gap-2">
         <select id="parcelStatusFilter" onchange="renderAllViews()" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
           <option value="PENDING">Only Pending (Loss Risk)</option>
+          <option value="TODAY_FRESH">Only Today Fresh Uploaded</option>
           <option value="CARRY_FWD">Only Yesterday Carry-Forward</option>
           <option value="ALL">All Parcels</option>
         </select>
@@ -305,7 +315,7 @@
             <th class="py-2 px-2">Associate (DA)</th>
             <th class="py-2 px-2">Seller Name</th>
             <th class="py-2 px-2 text-right">Amount (₹)</th>
-            <th class="py-2 px-2">Risk / Aging Flag</th>
+            <th class="py-2 px-2">Batch / Risk Flag</th>
             <th class="py-2 px-2">BTS Status</th>
           </tr>
         </thead>
@@ -390,7 +400,6 @@
       </form>
     </div>
 
-    <!-- UPLOAD MPD EXCEL/CSV WITH CLEAR CONFIRMATION BANNER -->
     <div class="glass-card p-4 rounded-2xl border-amber-500/40">
       <h3 class="text-sm font-bold text-white mb-2">3. Upload Pickup Done File (.xlsx / .csv)</h3>
       <form onsubmit="handleMpdFileUpload(event)" class="space-y-2.5">
@@ -401,7 +410,6 @@
           ⬆ Upload & Map Manifest
         </button>
       </form>
-      <!-- VISIBLE CONFIRMATION BOX AFTER FILE UPLOAD -->
       <div id="mpdConfirmBox" class="hidden mt-3 p-3 rounded-xl bg-emerald-950/90 border border-emerald-500 text-xs text-emerald-200 space-y-1"></div>
     </div>
   </section>
@@ -436,7 +444,6 @@
   let lastCamScanTime = 0;
   let isBgSyncing = false;
 
-  // AUDIO BEEP FOR INSTANT SCANNER FEEDBACK
   function playScanBeep(type) {
     try {
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -460,7 +467,6 @@
     } catch (e) {}
   }
 
-  // OFFLINE & BACKGROUND SCAN QUEUE
   function getOfflineQueue() {
     try { return JSON.parse(localStorage.getItem("ed_offline_scans") || "[]"); } catch (e) { return []; }
   }
@@ -637,7 +643,7 @@
 
       const dFilter = document.getElementById("dateFilter");
       const prevDate = dFilter.value;
-      dFilter.innerHTML = `<option value="${res.todayDate}">${res.todayDate} (Today Only)</option>`;
+      dFilter.innerHTML = `<option value="${res.todayDate}">${res.todayDate} (Today + Carry-Fwd)</option>`;
       (res.availableDates || []).forEach(d => {
         if (d !== res.todayDate) {
           dFilter.innerHTML += `<option value="${d}">${d}</option>`;
@@ -679,33 +685,42 @@
   function renderAllViews() {
     const parcels = getFilteredParcels();
 
-    let total = parcels.length, done = 0, photos = 0, fallback = 0, pending = 0, carryFwd = 0;
-    let totalVal = 0, pendingVal = 0, carryFwdVal = 0;
+    // SEPARATE METRICS: TODAY FRESH PICKUP vs YESTERDAY CARRY-FORWARD vs GRAND TOTAL
+    let freshToday = 0, freshTodayVal = 0;
+    let carryFwd = 0, carryFwdVal = 0;
+    let total = parcels.length, totalVal = 0;
+    let done = 0, photos = 0, fallback = 0, pending = 0, pendingVal = 0;
 
     parcels.forEach(p => {
       const amt = Number(p.amount || 0);
       totalVal += amt;
+
+      if (p.isCarryForward) {
+        carryFwd++;
+        carryFwdVal += amt;
+      } else {
+        freshToday++;
+        freshTodayVal += amt;
+      }
+
       if (p.btsStatus === "BTS Done") done++;
       else if (p.btsStatus === "Photo Proof Logged") { done++; photos++; }
       else if (p.btsStatus === "Fallback Resolved") { done++; fallback++; }
       else {
         pending++;
         pendingVal += amt;
-        if (p.isCarryForward) {
-          carryFwd++;
-          carryFwdVal += amt;
-        }
       }
     });
 
-    document.getElementById("kpiTotal").textContent = total.toLocaleString("en-IN");
-    document.getElementById("kpiTotalVal").textContent = `Value: ₹${totalVal.toLocaleString("en-IN")}`;
-    document.getElementById("kpiDone").textContent = done.toLocaleString("en-IN");
-    document.getElementById("kpiClearPct").textContent = `${total ? ((done / total) * 100).toFixed(1) : "0.0"}% Cleared`;
-    document.getElementById("kpiPhotos").textContent = photos.toLocaleString("en-IN");
-    document.getElementById("kpiFallback").textContent = fallback.toLocaleString("en-IN");
+    document.getElementById("kpiFreshToday").textContent = freshToday.toLocaleString("en-IN");
+    document.getElementById("kpiFreshTodayVal").textContent = `Fresh Value: ₹${freshTodayVal.toLocaleString("en-IN")}`;
     document.getElementById("kpiCarryFwd").textContent = carryFwd.toLocaleString("en-IN");
     document.getElementById("kpiCarryFwdVal").textContent = `Old Risk: ₹${carryFwdVal.toLocaleString("en-IN")}`;
+    document.getElementById("kpiTotal").textContent = total.toLocaleString("en-IN");
+    document.getElementById("kpiTotalVal").textContent = `Total Value: ₹${totalVal.toLocaleString("en-IN")}`;
+    document.getElementById("kpiDone").textContent = done.toLocaleString("en-IN");
+    document.getElementById("kpiClearPct").textContent = `${total ? ((done / total) * 100).toFixed(1) : "0.0"}% Cleared`;
+    document.getElementById("kpiPhotosFallback").textContent = `${photos} / ${fallback}`;
     document.getElementById("kpiPending").textContent = pending.toLocaleString("en-IN");
     document.getElementById("kpiPendingVal").textContent = `Risk: ₹${pendingVal.toLocaleString("en-IN")}`;
 
@@ -788,11 +803,11 @@
       `;
     }).join("");
 
-    buildCopyForwardEodText(parcels, total, done, pending, pendingVal);
+    buildCopyForwardEodText(parcels, freshToday, carryFwd, total, done, pending, pendingVal);
     renderParcelsAndDaLists(parcels);
   }
 
-  function buildCopyForwardEodText(parcels, total, done, pending, pendingVal) {
+  function buildCopyForwardEodText(parcels, freshToday, carryFwd, total, done, pending, pendingVal) {
     const stSummary = {};
     const supSummary = {};
     const pendingList = [];
@@ -820,17 +835,18 @@
 
     const nowTime = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
     let txt = `📦 *eDelivery BTS & EOD Summary Report*\n🕒 ${nowTime}\n`;
-    txt += `Total Pickup Uploaded: *${total}* | BTS Done: *${done}* | Pending: *${pending}* | Pending Value: *₹${pendingVal.toLocaleString("en-IN")}*\n`;
+    txt += `Today Fresh: *${freshToday}* | Yesterday CF: *${carryFwd}* | Grand Total: *${total}*\n`;
+    txt += `✅ BTS Done: *${done}* | ⏳ Pending: *${pending}* | 💰 Pending Value: *₹${pendingVal.toLocaleString("en-IN")}*\n`;
     txt += `------------------------------------\n`;
 
     txt += `🏢 *STATION-WISE SUMMARY:*\n`;
     Object.entries(stSummary).forEach(([st, s]) => {
-      txt += `• ${st}: Picked ${s.picked} | Done ${s.done} | Pend *${s.pending}* (₹${s.val.toLocaleString("en-IN")})\n`;
+      txt += `• ${st}: Total ${s.picked} | Done ${s.done} | Pend *${s.pending}* (₹${s.val.toLocaleString("en-IN")})\n`;
     });
 
     txt += `\n👨‍💼 *SUPERVISOR-WISE SUMMARY:*\n`;
     Object.entries(supSummary).forEach(([sup, s]) => {
-      txt += `• ${sup}: Picked ${s.picked} | Done ${s.done} | Pend *${s.pending}* (₹${s.val.toLocaleString("en-IN")})\n`;
+      txt += `• ${sup}: Total ${s.picked} | Done ${s.done} | Pend *${s.pending}* (₹${s.val.toLocaleString("en-IN")})\n`;
     });
 
     if (pendingList.length > 0) {
@@ -896,25 +912,26 @@ Verified By : ${CURRENT_USER.fullName}`;
 
     const filtered = parcels.filter(p => {
       if (statusF === "PENDING" && p.btsStatus !== "Pending") return false;
+      if (statusF === "TODAY_FRESH" && p.isCarryForward) return false;
       if (statusF === "CARRY_FWD" && !p.isCarryForward) return false;
       if (q && !p.trackingId.toLowerCase().includes(q) && !p.sellerName.toLowerCase().includes(q) && !p.associateName.toLowerCase().includes(q)) return false;
       return true;
     });
 
     document.getElementById("parcelsTableBody").innerHTML = filtered.slice(0, 200).map(p => {
-      const cfTag = p.isCarryForward
+      const batchTag = p.isCarryForward
         ? `<span class="px-2 py-0.5 rounded bg-purple-600 text-white text-[10px] font-bold mr-1">YESTERDAY CF</span>`
-        : "";
+        : `<span class="px-2 py-0.5 rounded bg-cyan-800 text-cyan-200 text-[10px] font-bold mr-1">TODAY FRESH</span>`;
       const riskTag = (p.btsStatus === "Pending" && Number(p.amount) >= 1)
         ? `<span class="px-2 py-0.5 rounded bg-red-600 text-white text-[10px] font-bold">₹1+ LOSS RISK</span>`
-        : `<span class="text-slate-500">-</span>`;
+        : "";
       return `
         <tr class="hover:bg-slate-900/60">
           <td class="py-2 px-2 font-mono font-bold text-white">${p.trackingId}</td>
           <td class="py-2 px-2 text-slate-300">${p.associateName}</td>
           <td class="py-2 px-2 text-slate-400">${p.sellerName || "-"}</td>
           <td class="py-2 px-2 text-right font-bold">₹${Number(p.amount).toLocaleString("en-IN")}</td>
-          <td class="py-2 px-2">${cfTag}${riskTag}</td>
+          <td class="py-2 px-2">${batchTag}${riskTag}</td>
           <td class="py-2 px-2 font-bold ${p.btsStatus === 'Pending' ? 'text-red-400' : 'text-emerald-400'}">${p.btsStatus}</td>
         </tr>
       `;
@@ -950,7 +967,6 @@ Verified By : ${CURRENT_USER.fullName}`;
     document.getElementById("daAddressInput").value = addr;
   }
 
-  // REAL-TIME ZERO-LAG PC & MOBILE SCANNER ENGINE
   function startCameraScanner() {
     if (html5QrObj) return;
     html5QrObj = new Html5Qrcode("qrReaderBox");
@@ -1059,7 +1075,6 @@ Verified By : ${CURRENT_USER.fullName}`;
     }
   }
 
-  // ADMIN & DA ACTIONS
   async function handleCreateStation(e) {
     e.preventDefault();
     const name = document.getElementById("newStationName").value;
