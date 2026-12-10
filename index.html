@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>eDelivery BTS Pro Master v15.6</title>
+  <title>eDelivery BTS Pro Master v15.7</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
@@ -17,7 +17,7 @@
 <body class="min-h-screen pb-10">
 
 <script>
-  // DEPLOYED APPS SCRIPT WEB APP URL (v15.6)
+  // DEPLOYED APPS SCRIPT WEB APP URL (v15.7)
   const API_URL = "https://script.google.com/macros/s/AKfycbydE7UScJfrjFLNXadgVdXV2BV_adBcKEwvjLS6xGd1NkQXcHda8D9Is3ycVQyk7cZL/exec";
 </script>
 
@@ -28,7 +28,7 @@
       <div class="w-11 h-11 rounded-xl bg-emerald-600 flex items-center justify-center font-black text-xl text-white">eD</div>
       <div>
         <h1 class="text-xl font-bold text-white">eDelivery BTS Pro Master</h1>
-        <p class="text-xs text-emerald-400 font-semibold">v15.6 ENTERPRISE • REAL-TIME HUB</p>
+        <p class="text-xs text-emerald-400 font-semibold">v15.7 ENTERPRISE • REAL-TIME HUB</p>
       </div>
     </div>
     <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
@@ -61,7 +61,7 @@
       <div>
         <div class="flex items-center gap-2">
           <h1 class="font-bold text-base sm:text-lg text-white">eDelivery BTS Pro Master</h1>
-          <span class="px-2 py-0.5 text-[10px] font-bold bg-teal-900/80 text-teal-300 border border-teal-500/40 rounded-md">v15.6 REAL-TIME</span>
+          <span class="px-2 py-0.5 text-[10px] font-bold bg-teal-900/80 text-teal-300 border border-teal-500/40 rounded-md">v15.7 REAL-TIME</span>
         </div>
         <p id="userHeaderInfo" class="text-xs text-slate-400"></p>
       </div>
@@ -144,7 +144,7 @@
     </div>
   </div>
 
-  <!-- LOSS PREVENTION ALERT BANNER (DA-WISE GROUPED: DA NAME, DRIVER ID, TOTAL TIDS, TOTAL VALUE) -->
+  <!-- LOSS PREVENTION ALERT BANNER -->
   <div id="lossAlertBanner" class="hidden glass-card border-red-500/70 bg-red-950/50 p-3.5 rounded-2xl mb-3">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
       <div class="flex items-center gap-2">
@@ -725,7 +725,6 @@
     document.getElementById("kpiPending").textContent = pending.toLocaleString("en-IN");
     document.getElementById("kpiPendingVal").textContent = `Risk: ₹${pendingVal.toLocaleString("en-IN")}`;
 
-    // DA-WISE GROUPED LOSS PREVENTION CARDS (DA NAME, DRIVER ID, TOTAL TIDS, TOTAL VALUE)
     const riskParcels = parcels.filter(p => p.btsStatus === "Pending" && Number(p.amount) >= 1);
     const daRiskMap = {};
     riskParcels.forEach(p => {
@@ -775,7 +774,6 @@
       banner.classList.add("hidden");
     }
 
-    // DA WISE PERFORMANCE & EOD GATE-PASS TABLE
     const daMap = {};
     parcels.forEach(p => {
       const key = `${p.stationName}__${p.associateId}__${p.associateName}`;
@@ -1130,6 +1128,35 @@ Verified By : ${CURRENT_USER.fullName}`;
     if (res.success) fetchDashboardData();
   }
 
+  // SMART EXCEL / CSV COLUMN AUTO-DETECTOR (HANDLES ANY HEADER NAME OR CASE)
+  function pickColVal(rowObj, exactKeys, fuzzyKeywords) {
+    for (let k of exactKeys) {
+      if (rowObj[k] !== undefined && rowObj[k] !== null && String(rowObj[k]).trim() !== "") {
+        return rowObj[k];
+      }
+    }
+    const keys = Object.keys(rowObj);
+    for (let origKey of keys) {
+      const norm = origKey.toLowerCase().replace(/[^a-z0-9]/g, "");
+      for (let kw of fuzzyKeywords) {
+        if (norm === kw || norm.includes(kw)) {
+          const val = rowObj[origKey];
+          if (val !== undefined && val !== null && String(val).trim() !== "") {
+            return val;
+          }
+        }
+      }
+    }
+    return "";
+  }
+
+  function parseCleanNumber(val) {
+    if (typeof val === "number") return isNaN(val) ? 0 : val;
+    const cleaned = String(val || "0").replace(/[₹$,\s]/g, "");
+    const num = parseFloat(cleaned);
+    return isNaN(num) ? 0 : num;
+  }
+
   async function handleMpdFileUpload(e) {
     e.preventDefault();
     const fileInput = document.getElementById("mpdFileInput");
@@ -1147,16 +1174,29 @@ Verified By : ${CURRENT_USER.fullName}`;
     reader.onload = async (evt) => {
       try {
         const wb = XLSX.read(evt.target.result, { type: "binary" });
-        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
-        const records = rows.map(r => ({
-          trackingId: r["TrackingID"] || r["Tracking ID"] || r["AWB"] || Object.values(r)[0],
-          associateName: r["AssociateName"] || r["Associate Name"] || r["DA Name"] || "",
-          associateId: r["AssociateID"] || r["Associate ID"] || r["DA ID"] || r["Driver ID"] || "",
-          sellerName: r["SellerName"] || r["Seller Name"] || r["Seller"] || "",
-          address: r["Address"] || "",
-          amount: r["Amount"] || r["COD"] || 0,
-          pickupStatus: r["PickupStatus"] || "Pickup Done"
-        }));
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+
+        let totalBatchValue = 0;
+        const records = rows.map(r => {
+          const tid = pickColVal(r, ["TrackingID", "Tracking ID", "AWB", "Barcode"], ["tracking", "awb", "barcode", "parcelid"]) || Object.values(r)[0];
+          const assocName = pickColVal(r, ["AssociateName", "Associate Name", "DA Name", "FE Name"], ["associatename", "daname", "ridername", "fename", "associate"]);
+          const assocId = pickColVal(r, ["AssociateID", "Associate ID", "DA ID", "Driver ID", "FE ID"], ["associateid", "daid", "driverid", "riderid", "empid"]);
+          const seller = pickColVal(r, ["SellerName", "Seller Name", "Seller", "Shipper"], ["seller", "shipper", "client", "merchant"]);
+          const addr = pickColVal(r, ["Address", "Seller Address", "Pickup Address"], ["address", "location", "area"]);
+          const rawAmt = pickColVal(r, ["Amount", "COD", "Declared Value", "Parcel Value", "Invoice Value", "Product Value", "Value", "Price", "Order Value"], ["amount", "cod", "declared", "value", "price", "collectible", "inr", "mrp"]);
+          const amt = parseCleanNumber(rawAmt);
+          totalBatchValue += amt;
+
+          return {
+            trackingId: tid,
+            associateName: assocName,
+            associateId: assocId,
+            sellerName: seller,
+            address: addr,
+            amount: amt,
+            pickupStatus: pickColVal(r, ["PickupStatus", "Pickup Status", "Status"], ["pickup"]) || "Pickup Done"
+          };
+        });
 
         const res = await apiCall("uploadMPD", { records, targetStationId });
         if (res.success) {
@@ -1165,12 +1205,13 @@ Verified By : ${CURRENT_USER.fullName}`;
             <div class="font-black text-emerald-300 text-sm">✅ FILE UPLOAD CONFIRMED!</div>
             <div>📄 File: <b>${file.name}</b></div>
             <div>📦 Total New Parcels Added: <b>${res.added}</b></div>
+            <div>💰 Total Manifest Value Detected: <b>₹${totalBatchValue.toLocaleString("en-IN")}</b></div>
             <div>🔁 Duplicates Skipped: <b>${res.duplicatesSkipped}</b></div>
             <div>📅 Date: <b>${res.uploadDate}</b> • 🕒 Time: <b>${res.timestamp}</b></div>
           `;
           confirmBox.classList.remove("hidden");
           fileInput.value = "";
-          alert(`✅ Upload Successful!\nNew Parcels Added: ${res.added}\nDuplicates Skipped: ${res.duplicatesSkipped}`);
+          alert(`✅ Upload Successful!\nNew Parcels Added: ${res.added}\nTotal Value: ₹${totalBatchValue.toLocaleString("en-IN")}\nDuplicates Skipped: ${res.duplicatesSkipped}`);
           await fetchDashboardData();
         } else {
           playScanBeep("ERR");
