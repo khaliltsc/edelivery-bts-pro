@@ -1,1196 +1,1094 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>eDelivery BTS Pro Master v14.1</title>
+  <title>eDelivery BTS Pro Master v15.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <style>
-    body { background-color: #090d16; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
-    .scan-flash-success { animation: flashGreen 0.45s ease-out; }
-    .scan-flash-error { animation: flashRed 0.45s ease-out; }
-    .scan-flash-warn { animation: flashAmber 0.45s ease-out; }
-    @keyframes flashGreen { 0% { background-color: rgba(34,197,94,0.45); } 100% { background-color: transparent; } }
-    @keyframes flashRed { 0% { background-color: rgba(239,68,68,0.45); } 100% { background-color: transparent; } }
-    @keyframes flashAmber { 0% { background-color: rgba(245,158,11,0.45); } 100% { background-color: transparent; } }
-    #reader video { width: 100% !important; border-radius: 0.75rem; object-fit: cover; }
+    body { background-color: #020617; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+    .glass-card { background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(51, 65, 85, 0.7); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen pb-10">
 
-  <!-- TOP NAVBAR -->
-  <header class="bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
-    <div class="flex items-center gap-2.5">
-      <div class="w-9 h-9 rounded-xl bg-emerald-500 flex items-center justify-center font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20">eD</div>
+<script>
+  // ⚠️ APNA DEPLOYED APPS SCRIPT WEB APP URL YAHAN DAALEIN:
+  const API_URL = "YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+</script>
+
+<!-- LOGIN SCREEN -->
+<div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
+  <div class="glass-card w-full max-w-md p-6 rounded-2xl shadow-2xl border border-emerald-500/30">
+    <div class="flex items-center gap-3 mb-5">
+      <div class="w-11 h-11 rounded-xl bg-emerald-600 flex items-center justify-center font-black text-xl text-white">eD</div>
       <div>
-        <h1 class="font-bold text-base leading-tight tracking-tight">eDelivery BTS Pro Master</h1>
-        <p id="userBadge" class="text-xs text-slate-400">Authentication Required</p>
+        <h1 class="text-xl font-bold text-white">eDelivery BTS Pro Master</h1>
+        <p class="text-xs text-emerald-400 font-semibold">v15.0 ENTERPRISE • COMMAND HUB</p>
       </div>
     </div>
+    <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
+      <div>
+        <label class="block text-xs font-semibold text-slate-400 mb-1">USERNAME</label>
+        <input id="loginUser" type="text" required placeholder="Enter username"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white focus:border-emerald-500 outline-none" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-400 mb-1">PASSWORD</label>
+        <input id="loginPass" type="password" required placeholder="Enter password"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white focus:border-emerald-500 outline-none" />
+      </div>
+      <div id="loginError" class="hidden text-xs text-red-400 bg-red-950/60 border border-red-500/40 p-2.5 rounded-lg"></div>
+      <button id="loginBtn" type="submit"
+        class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-white shadow-lg transition">
+        Secure Login →
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- MAIN APP SHELL -->
+<div id="appShell" class="hidden max-w-7xl mx-auto px-3 sm:px-5 pt-3">
+
+  <!-- TOP HEADER -->
+  <header class="glass-card p-3.5 rounded-2xl mb-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center font-black text-lg text-white">eD</div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-bold text-base sm:text-lg text-white">eDelivery BTS Pro Master</h1>
+          <span class="px-2 py-0.5 text-[10px] font-bold bg-teal-900/80 text-teal-300 border border-teal-500/40 rounded-md">v15.0 ENTERPRISE</span>
+        </div>
+        <p id="userHeaderInfo" class="text-xs text-slate-400"></p>
+      </div>
+    </div>
+
     <div class="flex items-center gap-2">
-      <span class="hidden sm:inline-block px-2.5 py-1 text-[10px] font-bold rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">v14.1 ENTERPRISE</span>
-      <button id="logoutBtn" onclick="logout()" style="display:none;" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700">Logout</button>
+      <!-- Network Status & Offline Queue Badge -->
+      <div id="networkBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-500/40">
+        ● Online
+      </div>
+      <button id="syncOfflineBtn" onclick="syncOfflineScanQueue()" class="hidden px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white animate-pulse">
+        ↻ Sync Offline (<span id="offlineCount">0</span>)
+      </button>
+      <button onclick="logoutUser()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-red-900/70 border border-slate-700 text-xs font-semibold text-slate-200">
+        Logout
+      </button>
     </div>
   </header>
 
-  <!-- LOGIN SCREEN -->
-  <main id="loginView" class="flex-1 flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl">
-      <div class="text-center mb-6">
-        <h2 class="text-xl font-bold">Station Hub Login</h2>
-        <p class="text-xs text-slate-400 mt-1">Master Admin, Station Admin, Scanner & DA Portal</p>
+  <!-- ADMIN / SCANNER FILTER BAR -->
+  <div id="filterBar" class="glass-card p-3 rounded-2xl mb-3 flex flex-wrap items-center justify-between gap-2.5">
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="flex items-center gap-1.5">
+        <span class="text-xs text-slate-400 font-semibold">Station:</span>
+        <select id="stationFilter" onchange="renderAllViews()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
+          <option value="ALL">All Stations (Combined)</option>
+        </select>
       </div>
-      <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
-        <div>
-          <label class="block text-xs font-medium text-slate-400 mb-1">Username / Associate ID</label>
-          <input id="loginUser" type="text" required autocomplete="username" placeholder="e.g. master" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-emerald-500" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-slate-400 mb-1">Password</label>
-          <input id="loginPass" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-emerald-500" />
-        </div>
-        <div id="loginError" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-2.5"></div>
-        <button id="loginBtn" type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">Unlock System</button>
-      </form>
+      <div class="flex items-center gap-1.5">
+        <span class="text-xs text-slate-400 font-semibold">Date Filter:</span>
+        <select id="dateFilter" onchange="renderAllViews()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-amber-500/50 text-xs font-semibold text-amber-200">
+          <option value="ALL">All Dates (Historical + Today)</option>
+        </select>
+      </div>
     </div>
-  </main>
 
-  <!-- MAIN APP CONTAINER (MASTER ADMIN, SUB-ADMIN & SCANNER) -->
-  <div id="appView" style="display:none;" class="flex-1 flex flex-col max-w-7xl w-full mx-auto p-3 sm:p-5 gap-4">
+    <div class="flex items-center gap-2">
+      <span id="scopeLabel" class="text-[11px] text-slate-400 hidden sm:inline"></span>
+      <button onclick="fetchDashboardData()" class="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-600 text-xs font-bold text-white">
+        ↻ Sync Data
+      </button>
+    </div>
+  </div>
 
-    <!-- GLOBAL FILTER BAR: STATION + DATE SELECTOR -->
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2.5">
-        <div class="master-only flex items-center gap-2" style="display:none;">
-          <span class="text-xs font-semibold text-slate-400">Station:</span>
-          <select id="globalStationFilter" onchange="applyFilters()" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-semibold text-white">
-            <option value="ALL">All Stations (Combined)</option>
-          </select>
-        </div>
+  <!-- 6 KPI CARDS (INCLUDING 24-HOUR CARRY-FORWARD PENDING) -->
+  <div id="kpiGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mb-3">
+    <div class="glass-card p-3.5 rounded-2xl">
+      <div class="text-[11px] text-slate-400 font-semibold">Total Manifested</div>
+      <div id="kpiTotal" class="text-2xl font-black text-white mt-0.5">0</div>
+      <div id="kpiTotalVal" class="text-[11px] text-slate-400 mt-0.5">Value: ₹0</div>
+    </div>
+    <div class="glass-card p-3.5 rounded-2xl border-emerald-500/30">
+      <div class="text-[11px] text-emerald-400 font-semibold">BTS Verified</div>
+      <div id="kpiDone" class="text-2xl font-black text-emerald-400 mt-0.5">0</div>
+      <div id="kpiClearPct" class="text-[11px] text-slate-400 mt-0.5">0.0% Cleared</div>
+    </div>
+    <div class="glass-card p-3.5 rounded-2xl border-sky-500/30">
+      <div class="text-[11px] text-sky-400 font-semibold">DA Photo Proofs</div>
+      <div id="kpiPhotos" class="text-2xl font-black text-sky-400 mt-0.5">0</div>
+      <div class="text-[11px] text-slate-400 mt-0.5">Field Handovers</div>
+    </div>
+    <div class="glass-card p-3.5 rounded-2xl border-amber-500/30">
+      <div class="text-[11px] text-amber-400 font-semibold">Fallback Resolved</div>
+      <div id="kpiFallback" class="text-2xl font-black text-amber-400 mt-0.5">0</div>
+      <div class="text-[11px] text-slate-400 mt-0.5">Square QR Scans</div>
+    </div>
+    <div class="glass-card p-3.5 rounded-2xl border-purple-500/40 bg-purple-950/20">
+      <div class="text-[11px] text-purple-300 font-semibold">Yesterday Carry-Fwd</div>
+      <div id="kpiCarryFwd" class="text-2xl font-black text-purple-400 mt-0.5">0</div>
+      <div id="kpiCarryFwdVal" class="text-[11px] text-purple-300/80 mt-0.5">Old Risk: ₹0</div>
+    </div>
+    <div class="glass-card p-3.5 rounded-2xl border-red-500/40 bg-red-950/20">
+      <div class="text-[11px] text-red-400 font-semibold">Pending BTS (₹1+)</div>
+      <div id="kpiPending" class="text-2xl font-black text-red-400 mt-0.5">0</div>
+      <div id="kpiPendingVal" class="text-[11px] text-red-300 mt-0.5">Risk: ₹0</div>
+    </div>
+  </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="text-xs font-semibold text-slate-400">Date Filter:</span>
-          <select id="quickDateSelect" onchange="handleQuickDateChange()" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-semibold text-emerald-400">
-            <option value="ALL">All Dates (Historical + Today)</option>
-            <option value="TODAY">Today Only</option>
-          </select>
-          <input id="customDateInput" type="date" onchange="handleCustomDateChange()" class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
-        </div>
-      </div>
-
+  <!-- LOSS PREVENTION ALERT BANNER (₹1+ PENDING PARCELS) -->
+  <div id="lossAlertBanner" class="hidden glass-card border-red-500/70 bg-red-950/50 p-3.5 rounded-2xl mb-3">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
       <div class="flex items-center gap-2">
-        <span id="activeFilterBadge" class="text-[11px] text-slate-400 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">Showing: All Data</span>
-        <button onclick="fetchDashboardData()" class="px-3 py-1.5 rounded-xl bg-sky-500/15 text-sky-400 border border-sky-500/30 text-xs font-bold hover:bg-sky-500/25">↻ Sync Data</button>
+        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-red-600 text-white animate-pulse">
+          🚨 LOSS PREVENTION WARNING
+        </span>
+        <span id="lossAlertSummaryText" class="text-xs sm:text-sm font-bold text-red-200"></span>
       </div>
+      <button onclick="switchTab('parcelsTab')" class="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-xs font-bold text-white">
+        Inspect Pending Parcels →
+      </button>
+    </div>
+    <div id="lossAlertCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 max-h-36 overflow-y-auto text-xs"></div>
+  </div>
+
+  <!-- NAVIGATION TABS -->
+  <div id="navTabs" class="flex flex-wrap gap-2 mb-3">
+    <button data-tab="reportsTab" onclick="switchTab('reportsTab')" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white">
+      📊 Reports, Gate-Pass & EOD Copy
+    </button>
+    <button data-tab="scannerTab" onclick="switchTab('scannerTab')" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">
+      📷 Live Scanner (Offline Protected)
+    </button>
+    <button data-tab="parcelsTab" onclick="switchTab('parcelsTab')" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">
+      ⏳ Pending & Carry-Forward Parcels
+    </button>
+    <button data-tab="photosTab" onclick="switchTab('photosTab')" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">
+      📸 DA Photo Proofs
+    </button>
+    <button id="adminTabBtn" data-tab="adminTab" onclick="switchTab('adminTab')" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-amber-300 border border-amber-500/30">
+      ⚙️ Stations, Users & MPD
+    </button>
+  </div>
+
+  <!-- TAB 1: REPORTS, EOD COPY-FORWARD & GATE-PASS -->
+  <section id="reportsTab" class="tab-panel space-y-3">
+
+    <!-- COPY-FORWARD EOD WHATSAPP / TELEGRAM SUMMARY BOX -->
+    <div class="glass-card p-4 rounded-2xl border-emerald-500/40">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div>
+          <h2 class="text-sm font-bold text-emerald-300">📲 Ready-to-Forward EOD WhatsApp / Telegram Summary</h2>
+          <p class="text-[11px] text-slate-400">Station-wise & Supervisor-wise summary + Pending Tracking ID, Seller Name & ₹ Value</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="copyEodSummary()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
+            📋 Copy Summary
+          </button>
+          <button onclick="shareEodWhatsApp()" class="px-3.5 py-1.5 rounded-xl bg-green-600 hover:bg-green-500 text-xs font-bold text-white">
+            💬 Open WhatsApp Forward
+          </button>
+        </div>
+      </div>
+      <textarea id="eodCopyBox" rows="7" readonly
+        class="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-emerald-100 focus:outline-none"></textarea>
     </div>
 
-    <!-- EXECUTIVE KPI CARDS (5 METRICS) -->
-    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
-        <p class="text-[11px] font-medium text-slate-400">Total Manifested</p>
-        <p id="kpiTotal" class="text-2xl font-extrabold text-white mt-1">0</p>
-        <p id="kpiTotalAmt" class="text-[11px] text-slate-500 mt-0.5">₹0</p>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
-        <p class="text-[11px] font-medium text-emerald-400">BTS Verified</p>
-        <p id="kpiBts" class="text-2xl font-extrabold text-emerald-400 mt-1">0</p>
-        <p id="kpiCompletionPct" class="text-[11px] text-emerald-500/80 mt-0.5">0% Done</p>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
-        <p class="text-[11px] font-medium text-sky-400">DA Photo Proofs</p>
-        <p id="kpiPhotos" class="text-2xl font-extrabold text-sky-400 mt-1">0</p>
-        <p class="text-[11px] text-slate-500 mt-0.5">Field Handovers</p>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
-        <p class="text-[11px] font-medium text-amber-400">Fallback Resolved</p>
-        <p id="kpiFallback" class="text-2xl font-extrabold text-amber-400 mt-1">0</p>
-        <p class="text-[11px] text-slate-500 mt-0.5">Square QR Scans</p>
-      </div>
-      <div class="col-span-2 sm:col-span-1 bg-slate-900 border border-red-500/30 rounded-2xl p-3.5">
-        <p class="text-[11px] font-medium text-red-400">Pending BTS</p>
-        <p id="kpiPending" class="text-2xl font-extrabold text-red-400 mt-1">0</p>
-        <p id="kpiPendingAmt" class="text-[11px] font-semibold text-red-300 mt-0.5">Risk: ₹0</p>
-      </div>
-    </div>
-
-    <!-- NAVIGATION TABS -->
-    <div class="flex flex-wrap gap-2 border-b border-slate-800 pb-2.5">
-      <button onclick="switchTab('reports')" id="tab-reports" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950">📊 Associate & Station Reports</button>
-      <button onclick="switchTab('scanner')" id="tab-scanner" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">📷 Live Scanner</button>
-      <button onclick="switchTab('pending')" id="tab-pending" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">⏳ Pending & All Parcels</button>
-      <button onclick="switchTab('daLogs')" id="tab-daLogs" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">📸 DA Photo Proofs</button>
-      <button onclick="switchTab('admin')" id="tab-admin" style="display:none;" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">⚙️ Stations, Users & MPD</button>
-    </div>
-
-    <!-- TAB 0: COMPLETE ASSOCIATE & STATION ANALYTICS REPORTS -->
-    <section id="sec-reports" class="space-y-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <div class="flex flex-wrap justify-between items-center gap-2">
-          <div>
-            <h3 class="font-bold text-sm text-white">Associate (DA) Wise BTS Performance Report</h3>
-            <p class="text-[11px] text-slate-400">Complete breakdown of Assigned, BTS Done, Photo Proof, Pending Count & Financial Risk</p>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <input id="daReportSearch" oninput="renderAssociateReport()" type="text" placeholder="Search DA Name or ID..." class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
-            <button onclick="exportAssociateReportExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold hover:bg-emerald-500/30">⬇ Export DA Report (.xlsx)</button>
-            <button onclick="exportFullManifestExcel()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs font-bold hover:bg-sky-500/30">⬇ Export Full Data (.xlsx)</button>
-          </div>
-        </div>
-
-        <div class="overflow-x-auto max-h-[460px]">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-slate-950 text-slate-400 sticky top-0">
-              <tr>
-                <th class="p-2.5">Station</th>
-                <th class="p-2.5">Associate Name</th>
-                <th class="p-2.5">Associate ID</th>
-                <th class="p-2.5 text-center">Assigned</th>
-                <th class="p-2.5 text-center text-emerald-400">BTS Done</th>
-                <th class="p-2.5 text-center text-sky-400">Photo Proof</th>
-                <th class="p-2.5 text-center text-amber-400">Fallback</th>
-                <th class="p-2.5 text-center text-red-400">Pending</th>
-                <th class="p-2.5 text-right text-red-300">Pending Value</th>
-                <th class="p-2.5 text-center">Performance</th>
-              </tr>
-            </thead>
-            <tbody id="associateReportBody" class="divide-y divide-slate-800/70"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 1: LIVE SCANNER -->
-    <section id="sec-scanner" style="display:none;" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <div id="scannerCard" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
-        <div class="flex items-center justify-between">
-          <h3 class="font-bold text-sm">Automated Barcode / QR Scanner</h3>
-          <label class="flex items-center gap-1.5 text-xs text-amber-400 cursor-pointer">
-            <input id="fallbackToggle" type="checkbox" class="rounded bg-slate-950 border-slate-700" />
-            <span>Square QR Fallback</span>
-          </label>
-        </div>
-        <button id="toggleCamBtn" onclick="toggleCamera()" class="px-3 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold w-full">Start Scanner Camera</button>
-        <div id="reader" class="w-full bg-slate-950 rounded-xl overflow-hidden min-h-[240px] flex items-center justify-center text-xs text-slate-500">Camera Standby</div>
-        <form onsubmit="handleManualScan(event)" class="flex gap-2">
-          <input id="manualBarcodeInput" type="text" placeholder="Scan or Enter Tracking ID..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white uppercase focus:outline-none focus:border-emerald-500" />
-          <button id="manualScanBtn" type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">Scan</button>
-        </form>
-        <div id="scanFeedback" class="rounded-xl bg-slate-950 border border-slate-800 p-3 text-center">
-          <p class="text-xs text-slate-400">Ready for BTS Scanning</p>
-        </div>
-      </div>
-
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
-        <div class="flex justify-between items-center">
-          <h3 class="font-bold text-sm">Station Scan Feed</h3>
-          <span id="scanFeedCount" class="text-xs text-slate-400">0 scans</span>
-        </div>
-        <div id="recentLogsList" class="space-y-2 max-h-[420px] overflow-y-auto text-xs"></div>
-      </div>
-    </section>
-
-    <!-- TAB 2: PENDING & ALL PARCELS -->
-    <section id="sec-pending" style="display:none;" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-      <div class="flex flex-wrap justify-between items-center gap-2">
-        <div class="flex items-center gap-2">
-          <h3 class="font-bold text-sm">Parcel Manifest & Audit</h3>
-          <select id="parcelStatusFilter" onchange="renderPendingTable()" class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-            <option value="PENDING">Pending BTS Only</option>
-            <option value="ALL">All Parcels (Done + Pending)</option>
-            <option value="DONE">Completed Only</option>
-          </select>
+    <!-- ASSOCIATE (DA) WISE PERFORMANCE & EOD GATE-PASS TABLE -->
+    <div class="glass-card p-4 rounded-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-white">Associate (DA) Wise BTS & EOD Gate-Pass Clearance</h2>
+          <p class="text-xs text-slate-400">Pending = 0 hone par hi EOD Cleared Gate-Pass generate hoga</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <input id="pendingSearchInput" oninput="renderPendingTable()" type="text" placeholder="Filter AWB / DA / Seller..." class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
-          <button onclick="exportPendingExcel()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs font-bold">⬇ Export Filtered (.xlsx)</button>
-          <span id="pendingTotalValBadge" class="text-xs font-bold text-red-400 bg-red-500/10 px-2.5 py-1.5 rounded-xl">Pending: ₹0</span>
+          <input id="daSearchInput" oninput="renderAllViews()" type="text" placeholder="Search DA Name, ID or Supervisor..."
+            class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+          <button onclick="exportDaReportExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-xs font-bold text-white">
+            ⬇ Export DA Report (.xlsx)
+          </button>
+          <button onclick="exportFullDataExcel()" class="px-3 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-600 text-xs font-bold text-white">
+            ⬇ Export Full Data (.xlsx)
+          </button>
         </div>
       </div>
-      <div class="overflow-x-auto max-h-[460px]">
-        <table class="w-full text-left text-xs">
-          <thead class="bg-slate-950 text-slate-400 sticky top-0">
-            <tr>
-              <th class="p-2.5">Date</th>
-              <th class="p-2.5">Station</th>
-              <th class="p-2.5">Tracking ID</th>
-              <th class="p-2.5">Associate</th>
-              <th class="p-2.5">Seller</th>
-              <th class="p-2.5">Status</th>
-              <th class="p-2.5 text-right">Amount</th>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-2.5 px-2">Station</th>
+              <th class="py-2.5 px-2">Associate Name</th>
+              <th class="py-2.5 px-2">Associate ID</th>
+              <th class="py-2.5 px-2">Supervisor</th>
+              <th class="py-2.5 px-2 text-right">Assigned</th>
+              <th class="py-2.5 px-2 text-right">BTS Done</th>
+              <th class="py-2.5 px-2 text-right">Photo</th>
+              <th class="py-2.5 px-2 text-right">Pending</th>
+              <th class="py-2.5 px-2 text-right">Pending ₹</th>
+              <th class="py-2.5 px-2 text-center">EOD Gate-Pass Status</th>
             </tr>
           </thead>
-          <tbody id="pendingTableBody" class="divide-y divide-slate-800/70"></tbody>
+          <tbody id="daReportBody" class="divide-y divide-slate-800/70"></tbody>
         </table>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- TAB 3: DA PHOTO PROOFS -->
-    <section id="sec-daLogs" style="display:none;" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-      <div class="flex justify-between items-center">
-        <h3 class="font-bold text-sm">DA Handover & Pickup Photo Proofs</h3>
-        <span id="photoLogsCount" class="text-xs text-slate-400">0 proofs</span>
-      </div>
-      <div id="photoLogsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
-    </section>
-
-    <!-- TAB 4: MANAGEMENT (STATIONS, USERS & MPD) -->
-    <section id="sec-admin" style="display:none;" class="space-y-4">
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <!-- 1. REGISTER STATION (MASTER ADMIN ONLY) -->
-        <div class="master-only bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3" style="display:none;">
-          <h3 class="font-bold text-sm text-amber-400">1. Create New Station Hub</h3>
-          <p class="text-[11px] text-slate-400">Sirf Station Name daalein—Google Sheet, Tabs, aur Drive Photo Folder system khud banayega.</p>
-          <form onsubmit="handleRegisterStationSubmit(event)" class="space-y-2.5">
-            <input id="newStationName" type="text" placeholder="Station Name (e.g. STXA-PND)" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white" />
-            <button id="regStationBtn" type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">Auto-Create Station Hub</button>
-          </form>
-          <div id="regStationMsg" class="text-xs text-slate-400"></div>
+  <!-- TAB 2: LIVE SCANNER WITH OFFLINE QUEUE -->
+  <section id="scannerTab" class="tab-panel hidden space-y-3">
+    <div class="glass-card p-4 rounded-2xl max-w-2xl mx-auto">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="text-base font-bold text-white">Automated Barcode / Square QR Scanner</h2>
+          <p class="text-xs text-slate-400">Offline Queue active: Internet drop hone par scans phone mein save honge</p>
         </div>
-
-        <!-- 2. CREATE USER (ROLE-RESTRICTED: Master -> SubAdmin/Scanner/DA; SubAdmin -> Scanner/DA) -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-          <h3 class="font-bold text-sm text-sky-400">2. Add Staff / Associate Account</h3>
-          <p id="roleCreatorHint" class="text-[11px] text-slate-400">Dashboard se hi ID-Password banayein (Sheet mein kuch nahi bharna).</p>
-          <form onsubmit="handleCreateUserSubmit(event)" class="space-y-2.5">
-            <input id="newUserFullName" type="text" placeholder="Full Name (e.g. Rajesh Patel)" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white" />
-            <input id="newUserAssocId" type="text" placeholder="Associate / Staff ID (e.g. DA104)" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white uppercase" />
-            <input id="newUsername" type="text" placeholder="Login Username" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white" />
-            <input id="newPassword" type="text" placeholder="Login Password" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white" />
-            <div>
-              <label class="block text-[10px] text-slate-400 mb-1">Select Role:</label>
-              <select id="newUserRole" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-semibold">
-                <option value="DA">Delivery Associate (DA)</option>
-                <option value="Scanner">Scanner Operator Only</option>
-                <option value="SubAdmin" class="master-only" style="display:none;">Station Admin (Sub-Admin)</option>
-              </select>
-            </div>
-            <div class="master-only" style="display:none;">
-              <label class="block text-[10px] text-slate-400 mb-1">Assign Station:</label>
-              <select id="newUserStation" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"></select>
-            </div>
-            <button id="createUserBtn" type="submit" class="w-full py-2.5 rounded-xl bg-sky-500 text-slate-950 font-bold text-xs">Create Account</button>
-          </form>
-          <div id="createUserMsg" class="text-xs text-slate-400"></div>
-        </div>
-
-        <!-- 3. UPLOAD DAILY MPD -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-          <h3 class="font-bold text-sm text-emerald-400">3. Upload Daily Manifest (MPD)</h3>
-          <p class="text-[11px] text-slate-400">Excel (.xlsx/.xls) ya CSV upload karein—TrackingID, DA Name, DA ID, Seller, Amount auto-map hoga.</p>
-          <select id="mpdStationSelect" class="master-only w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" style="display:none;"></select>
-          <input id="mpdFileInput" type="file" accept=".xlsx,.xls,.csv" class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-800 file:text-white" />
-          <button id="uploadMpdBtn" onclick="processMPDUpload()" class="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">Upload & Sync MPD</button>
-          <div id="mpdStatusMsg" class="text-xs text-slate-400"></div>
-        </div>
+        <label class="flex items-center gap-2 text-xs font-bold text-amber-300 bg-amber-950/50 border border-amber-500/40 px-3 py-1.5 rounded-xl cursor-pointer">
+          <input id="fallbackToggle" type="checkbox" class="accent-amber-500" />
+          Square QR Fallback
+        </label>
       </div>
 
-      <!-- LIVE DIRECTORY: REGISTERED STATIONS & USERS -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="master-only bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5" style="display:none;">
-          <h3 class="font-bold text-sm text-amber-400">Registered Stations Directory</h3>
-          <div class="overflow-x-auto max-h-64">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-slate-950 text-slate-400">
-                <tr><th class="p-2">Station Name</th><th class="p-2">Station ID</th><th class="p-2">Created</th></tr>
-              </thead>
-              <tbody id="stationsDirBody" class="divide-y divide-slate-800/70"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
-          <h3 class="font-bold text-sm text-sky-400">Active Staff & Associates Directory</h3>
-          <div class="overflow-x-auto max-h-64">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-slate-950 text-slate-400">
-                <tr><th class="p-2">Name / User</th><th class="p-2">Role</th><th class="p-2">Station</th><th class="p-2 text-right">Status</th></tr>
-              </thead>
-              <tbody id="usersDirBody" class="divide-y divide-slate-800/70"></tbody>
-            </table>
-          </div>
-        </div>
+      <div class="flex gap-2 mb-3">
+        <button onclick="startCameraScanner()" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
+          ▶ Start Camera
+        </button>
+        <button onclick="stopCameraScanner()" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">
+          ⏹ Stop Camera
+        </button>
       </div>
-    </section>
-  </div>
 
-  <!-- DEDICATED DA FIELD VIEW -->
-  <div id="daView" style="display:none;" class="flex-1 flex flex-col max-w-lg w-full mx-auto p-4 gap-4">
-    <div class="grid grid-cols-2 gap-3">
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
-        <p class="text-xs text-slate-400">My Pending Parcels</p>
-        <p id="daKpiPending" class="text-2xl font-bold text-amber-400 mt-1">0</p>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
-        <p class="text-xs text-slate-400">My Completed / Proofs</p>
-        <p id="daKpiDone" class="text-2xl font-bold text-emerald-400 mt-1">0</p>
+      <div id="qrReaderBox" class="rounded-xl overflow-hidden bg-black mb-3"></div>
+
+      <form onsubmit="handleManualScanSubmit(event)" class="flex gap-2 mb-3">
+        <input id="manualBarcodeInput" type="text" placeholder="SCAN OR ENTER TRACKING ID..."
+          class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-mono uppercase text-white focus:border-emerald-500 outline-none" />
+        <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
+          Scan
+        </button>
+      </form>
+
+      <div id="scanFeedbackBanner" class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center text-xs font-bold text-slate-300">
+        Ready for BTS Scanning
       </div>
     </div>
+  </section>
 
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-      <h2 class="font-bold text-sm text-emerald-400">Upload Parcel Photo Proof</h2>
-      <form onsubmit="handleDAPhotoSubmit(event)" class="space-y-3">
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Tracking ID / AWB *</label>
-          <input id="daTrackingInput" type="text" required placeholder="Enter or Select Pending AWB" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white uppercase" />
-        </div>
+  <!-- TAB 3: PENDING & CARRY-FORWARD PARCELS -->
+  <section id="parcelsTab" class="tab-panel hidden glass-card p-4 rounded-2xl">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <h2 class="text-base font-bold text-white">Pending & 24-Hour Carry-Forward Parcels</h2>
+      <div class="flex gap-2">
+        <select id="parcelStatusFilter" onchange="renderAllViews()" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
+          <option value="PENDING">Only Pending (Loss Risk)</option>
+          <option value="CARRY_FWD">Only Yesterday Carry-Forward</option>
+          <option value="ALL">All Parcels</option>
+        </select>
+        <input id="parcelSearchInput" oninput="renderAllViews()" type="text" placeholder="Search AWB, Seller, DA..."
+          class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+      </div>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="border-b border-slate-800 text-slate-400">
+            <th class="py-2 px-2">Tracking ID</th>
+            <th class="py-2 px-2">Associate (DA)</th>
+            <th class="py-2 px-2">Seller Name</th>
+            <th class="py-2 px-2 text-right">Amount (₹)</th>
+            <th class="py-2 px-2">Risk / Aging Flag</th>
+            <th class="py-2 px-2">BTS Status</th>
+          </tr>
+        </thead>
+        <tbody id="parcelsTableBody" class="divide-y divide-slate-800/70"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 4: DA PHOTO PROOFS & DA MOBILE VIEW -->
+  <section id="photosTab" class="tab-panel hidden space-y-3">
+    <!-- DA UPLOAD FORM -->
+    <div id="daUploadCard" class="glass-card p-4 rounded-2xl max-w-xl mx-auto border-emerald-500/40">
+      <h2 class="text-base font-bold text-emerald-400 mb-2">Upload Parcel Photo Proof (EOD Handover)</h2>
+      <form onsubmit="handleDaPhotoSubmit(event)" class="space-y-3">
+        <input id="daAwbInput" type="text" required placeholder="ENTER OR SELECT PENDING AWB *"
+          class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono uppercase text-white" />
         <div class="grid grid-cols-2 gap-2">
-          <input id="daSellerInput" type="text" placeholder="Seller Name" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white" />
-          <input id="daAmountInput" type="number" step="0.01" placeholder="Amount (₹)" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white" />
+          <input id="daSellerInput" type="text" placeholder="Seller Name"
+            class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+          <input id="daAmountInput" type="number" placeholder="Amount (₹)"
+            class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
         </div>
-        <input id="daAddressInput" type="text" placeholder="Pickup / Drop Address" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white" />
+        <input id="daAddressInput" type="text" placeholder="Pickup / Drop Address"
+          class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
         <div>
           <label class="block text-xs text-slate-400 mb-1">Capture Parcel Photo *</label>
-          <input id="daPhotoInput" type="file" accept="image/*" capture="environment" required class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-500 file:text-slate-950 file:font-bold" />
+          <input id="daPhotoFile" type="file" accept="image/*" capture="environment" required
+            class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-emerald-600 file:text-white file:font-bold" />
         </div>
-        <button id="daUploadBtn" type="submit" class="w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm">Submit Photo Proof</button>
+        <button id="daPhotoBtn" type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
+          Submit Photo Proof
+        </button>
       </form>
-      <div id="daUploadFeedback" class="text-xs text-center text-slate-400"></div>
+
+      <div class="mt-4">
+        <h3 class="text-xs font-bold text-slate-300 mb-2">Tap a Pending Parcel to Auto-Fill:</h3>
+        <div id="daPendingQuickList" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+      </div>
     </div>
 
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
-      <h3 class="font-bold text-xs text-slate-300">Tap a Pending Parcel to Auto-Fill</h3>
-      <div id="daPendingList" class="space-y-2 max-h-64 overflow-y-auto text-xs"></div>
+    <!-- PHOTO LOGS LIST -->
+    <div class="glass-card p-4 rounded-2xl">
+      <h2 class="text-sm font-bold text-white mb-2">Submitted DA Photo Proofs</h2>
+      <div id="photoLogsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs"></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: STATIONS, USERS & MPD UPLOAD -->
+  <section id="adminTab" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-3 gap-3">
+    <!-- REGISTER STATION -->
+    <div id="registerStationBox" class="glass-card p-4 rounded-2xl">
+      <h3 class="text-sm font-bold text-white mb-2">1. Register New Station</h3>
+      <form onsubmit="handleCreateStation(event)" class="space-y-2.5">
+        <input id="newStationName" type="text" required placeholder="e.g. STXA-KATARGAM"
+          class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+        <button type="submit" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
+          + Create Station & Drive Folder
+        </button>
+      </form>
+    </div>
+
+    <!-- ADD STAFF / DA WITH SUPERVISOR -->
+    <div class="glass-card p-4 rounded-2xl">
+      <h3 class="text-sm font-bold text-white mb-2">2. Add Staff / DA (With Supervisor)</h3>
+      <form onsubmit="handleCreateUser(event)" class="space-y-2">
+        <div class="grid grid-cols-2 gap-2">
+          <input id="newUname" type="text" required placeholder="Username" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+          <input id="newUpass" type="text" required placeholder="Password" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="newUrole" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
+            <option value="DA">DA (Associate)</option>
+            <option value="Scanner">Scanner</option>
+            <option value="SubAdmin">SubAdmin</option>
+          </select>
+          <select id="newUstation" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="newUfullname" type="text" placeholder="Full Name" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+          <input id="newUassocId" type="text" placeholder="Associate ID (A21...)" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+        </div>
+        <input id="newUsupervisor" type="text" placeholder="Supervisor Name (e.g. Adnan / Amir)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+        <button type="submit" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white">
+          + Save User
+        </button>
+      </form>
+    </div>
+
+    <!-- UPLOAD MPD EXCEL/CSV -->
+    <div class="glass-card p-4 rounded-2xl">
+      <h3 class="text-sm font-bold text-white mb-2">3. Upload Daily MPD (.xlsx / .csv)</h3>
+      <form onsubmit="handleMpdFileUpload(event)" class="space-y-2.5">
+        <select id="mpdTargetStation" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"></select>
+        <input id="mpdFileInput" type="file" accept=".xlsx,.xls,.csv" required
+          class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-amber-600 file:text-white file:font-bold" />
+        <button id="mpdUploadBtn" type="submit" class="w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-bold text-white">
+          ⬆ Upload & Map Manifest
+        </button>
+      </form>
+    </div>
+  </section>
+
+</div>
+
+<!-- EOD GATE-PASS SLIP MODAL -->
+<div id="gatePassModal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+  <div class="glass-card max-w-md w-full p-5 rounded-2xl border border-emerald-500/50">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="text-base font-bold text-emerald-400">✅ EOD Gate-Pass / No-Dues Slip</h3>
+      <button onclick="document.getElementById('gatePassModal').classList.add('hidden')" class="text-slate-400 hover:text-white text-sm">✕</button>
+    </div>
+    <pre id="gatePassContent" class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-slate-200 whitespace-pre-wrap mb-3"></pre>
+    <div class="flex gap-2">
+      <button onclick="copyGatePassText()" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
+        📋 Copy Gate-Pass
+      </button>
+      <button onclick="window.print()" class="flex-1 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white">
+        🖨 Print Slip
+      </button>
     </div>
   </div>
+</div>
 
-  <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbzL17HXFsQLrRcjjfWDiTGxkS4DVnGC-VYii-cXLaVACvWflUt8HZkRXvZ5W38qB689/exec";
+<script>
+  let AUTH_TOKEN = localStorage.getItem("ed_token") || "";
+  let CURRENT_USER = JSON.parse(localStorage.getItem("ed_user") || "null");
+  let DASHBOARD_DATA = { parcels: [], recentLogs: [], photoLogs: [], stationsList: [], usersDirectory: [] };
+  let html5QrObj = null;
+  let lastScanTime = 0;
 
-    let authToken = localStorage.getItem("edlv_token") || "";
-    let currentUser = null;
+  // OFFLINE SCAN QUEUE STORAGE
+  function getOfflineQueue() {
+    try { return JSON.parse(localStorage.getItem("ed_offline_scans") || "[]"); } catch (e) { return []; }
+  }
+  function saveOfflineQueue(q) {
+    localStorage.setItem("ed_offline_scans", JSON.stringify(q));
+    updateOfflineBadge();
+  }
+  function updateOfflineBadge() {
+    const q = getOfflineQueue();
+    const btn = document.getElementById("syncOfflineBtn");
+    const cnt = document.getElementById("offlineCount");
+    const net = document.getElementById("networkBadge");
+    if (navigator.onLine) {
+      net.textContent = "● Online";
+      net.className = "px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-500/40";
+    } else {
+      net.textContent = "● Offline Mode";
+      net.className = "px-2.5 py-1 rounded-lg text-xs font-bold bg-red-950/80 text-red-300 border border-red-500/40";
+    }
+    if (q.length > 0) {
+      btn.classList.remove("hidden");
+      cnt.textContent = q.length;
+    } else {
+      btn.classList.add("hidden");
+    }
+  }
+
+  window.addEventListener("online", () => {
+    updateOfflineBadge();
+    syncOfflineScanQueue();
+  });
+  window.addEventListener("offline", updateOfflineBadge);
+
+  async function apiCall(action, extraPayload = {}) {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      body: JSON.stringify({ action, token: AUTH_TOKEN, ...extraPayload })
+    });
+    const data = await res.json();
+    if (data.unauthorized) {
+      logoutUser();
+      throw new Error("Session expired. Please login again.");
+    }
+    return data;
+  }
+
+  async function handleLoginSubmit(e) {
+    e.preventDefault();
+    const btn = document.getElementById("loginBtn");
+    const errBox = document.getElementById("loginError");
+    errBox.classList.add("hidden");
+    btn.disabled = true;
+    btn.textContent = "Authenticating...";
+
     try {
-      const savedUser = JSON.parse(localStorage.getItem("edlv_user") || "null");
-      if (savedUser && savedUser.role) currentUser = savedUser;
-    } catch (e) {}
-
-    let dashboardCache = {
-      todayDate: "",
-      availableDates: [],
-      stationsList: [],
-      stationsDirectory: [],
-      usersDirectory: [],
-      parcels: [],
-      recentLogs: [],
-      photoLogs: []
-    };
-
-    let selectedDateFilter = "ALL";
-    let html5QrCode = null;
-    let isCameraRunning = false;
-    let isScanInFlight = false;
-    const recentBarcodeCooldown = new Map();
-
-    function playBeep(type) {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        if (type === "SUCCESS") {
-          osc.frequency.value = 880;
-          osc.type = "sine";
-          gain.gain.value = 0.15;
-          osc.start();
-          osc.stop(ctx.currentTime + 0.12);
-        } else if (type === "DUPLICATE" || type === "FALLBACK") {
-          osc.frequency.value = 520;
-          osc.type = "triangle";
-          gain.gain.value = 0.18;
-          osc.start();
-          osc.stop(ctx.currentTime + 0.22);
-        } else {
-          osc.frequency.value = 220;
-          osc.type = "sawtooth";
-          gain.gain.value = 0.22;
-          osc.start();
-          osc.stop(ctx.currentTime + 0.35);
-        }
-      } catch (e) {}
-    }
-
-    async function apiCall(payload) {
-      const res = await fetch(API_URL, {
-        method: "POST",
-        redirect: "follow",
-        body: JSON.stringify({ ...payload, token: authToken })
+      const res = await apiCall("login", {
+        username: document.getElementById("loginUser").value,
+        password: document.getElementById("loginPass").value
       });
-
-      const text = await res.text();
-      let data;
-      try {
-        data = JSON.parse(text);
-      } catch (e) {
-        throw new Error("Server returned HTML instead of JSON. Redeploy Apps Script as 'New version' with 'Anyone' access.");
-      }
-
-      if (data.unauthorized) {
-        logout();
-        throw new Error("Session expired. Please login again.");
-      }
-      return data;
-    }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      if (authToken && currentUser && currentUser.role) {
-        initRoleUI();
-        fetchDashboardData();
+      if (!res.success) {
+        errBox.textContent = res.error || "Login failed.";
+        errBox.classList.remove("hidden");
       } else {
-        logout();
+        AUTH_TOKEN = res.token;
+        CURRENT_USER = res.user;
+        localStorage.setItem("ed_token", AUTH_TOKEN);
+        localStorage.setItem("ed_user", JSON.stringify(CURRENT_USER));
+        initAppShell();
+      }
+    } catch (err) {
+      errBox.textContent = "Network error: " + err.message;
+      errBox.classList.remove("hidden");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Secure Login →";
+    }
+  }
+
+  function logoutUser() {
+    stopCameraScanner();
+    localStorage.removeItem("ed_token");
+    localStorage.removeItem("ed_user");
+    AUTH_TOKEN = "";
+    CURRENT_USER = null;
+    document.getElementById("appShell").classList.add("hidden");
+    document.getElementById("loginScreen").classList.remove("hidden");
+  }
+
+  function initAppShell() {
+    document.getElementById("loginScreen").classList.add("hidden");
+    document.getElementById("appShell").classList.remove("hidden");
+    document.getElementById("userHeaderInfo").textContent =
+      `${CURRENT_USER.fullName} (${CURRENT_USER.role} • ${CURRENT_USER.stationId})`;
+
+    updateOfflineBadge();
+
+    if (CURRENT_USER.role === "DA") {
+      document.getElementById("filterBar").classList.add("hidden");
+      document.getElementById("navTabs").classList.add("hidden");
+      document.getElementById("lossAlertBanner").classList.add("hidden");
+      switchTab("photosTab");
+    } else if (CURRENT_USER.role === "Scanner") {
+      document.getElementById("adminTabBtn").classList.add("hidden");
+      switchTab("scannerTab");
+    } else {
+      if (CURRENT_USER.role !== "MasterAdmin") {
+        document.getElementById("registerStationBox").classList.add("hidden");
+      }
+      switchTab("reportsTab");
+    }
+    fetchDashboardData();
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll(".tab-panel").forEach(el => el.classList.add("hidden"));
+    document.getElementById(tabId).classList.remove("hidden");
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      if (btn.dataset.tab === tabId) {
+        btn.className = "tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white";
+      } else {
+        btn.className = "tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300";
+      }
+    });
+  }
+
+  async function fetchDashboardData() {
+    try {
+      const res = await apiCall("getDashboardData");
+      if (!res.success) return alert(res.error);
+      DASHBOARD_DATA = res;
+
+      // Populate Station Dropdowns
+      const stFilter = document.getElementById("stationFilter");
+      const newUSt = document.getElementById("newUstation");
+      const mpdSt = document.getElementById("mpdTargetStation");
+      const prevSt = stFilter.value;
+
+      stFilter.innerHTML = CURRENT_USER.role === "MasterAdmin"
+        ? `<option value="ALL">All Stations (Combined)</option>`
+        : "";
+      newUSt.innerHTML = "";
+      mpdSt.innerHTML = "";
+
+      (res.stationsList || []).forEach(s => {
+        stFilter.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+        newUSt.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+        mpdSt.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+      });
+      if (prevSt && [...stFilter.options].some(o => o.value === prevSt)) stFilter.value = prevSt;
+
+      // Populate Date Dropdown
+      const dFilter = document.getElementById("dateFilter");
+      const prevDate = dFilter.value;
+      dFilter.innerHTML = `<option value="ALL">All Dates (Historical + Today)</option>`;
+      (res.availableDates || []).forEach(d => {
+        const label = d === res.todayDate ? `${d} (Today)` : d;
+        dFilter.innerHTML += `<option value="${d}">${label}</option>`;
+      });
+      if (prevDate && [...dFilter.options].some(o => o.value === prevDate)) dFilter.value = prevDate;
+
+      renderAllViews();
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  function getFilteredParcels() {
+    const stVal = document.getElementById("stationFilter").value;
+    const dtVal = document.getElementById("dateFilter").value;
+    document.getElementById("scopeLabel").textContent = `Scope: ${stVal} • Date: ${dtVal}`;
+
+    return (DASHBOARD_DATA.parcels || []).filter(p => {
+      if (stVal && stVal !== "ALL" && p.stationId !== stVal) return false;
+      if (dtVal && dtVal !== "ALL" && p.recordDate !== dtVal) return false;
+      return true;
+    });
+  }
+
+  function renderAllViews() {
+    const parcels = getFilteredParcels();
+
+    // 1. KPIs
+    let total = parcels.length, done = 0, photos = 0, fallback = 0, pending = 0, carryFwd = 0;
+    let totalVal = 0, pendingVal = 0, carryFwdVal = 0;
+
+    parcels.forEach(p => {
+      const amt = Number(p.amount || 0);
+      totalVal += amt;
+      if (p.btsStatus === "BTS Done") done++;
+      else if (p.btsStatus === "Photo Proof Logged") { done++; photos++; }
+      else if (p.btsStatus === "Fallback Resolved") { done++; fallback++; }
+      else {
+        pending++;
+        pendingVal += amt;
+        if (p.isCarryForward) {
+          carryFwd++;
+          carryFwdVal += amt;
+        }
       }
     });
 
-    async function handleLoginSubmit(e) {
-      e.preventDefault();
-      const btn = document.getElementById("loginBtn");
-      const errBox = document.getElementById("loginError");
-      errBox.classList.add("hidden");
-      btn.disabled = true;
-      btn.textContent = "Authenticating...";
+    document.getElementById("kpiTotal").textContent = total.toLocaleString("en-IN");
+    document.getElementById("kpiTotalVal").textContent = `Value: ₹${totalVal.toLocaleString("en-IN")}`;
+    document.getElementById("kpiDone").textContent = done.toLocaleString("en-IN");
+    document.getElementById("kpiClearPct").textContent = `${total ? ((done / total) * 100).toFixed(1) : "0.0"}% Cleared`;
+    document.getElementById("kpiPhotos").textContent = photos.toLocaleString("en-IN");
+    document.getElementById("kpiFallback").textContent = fallback.toLocaleString("en-IN");
+    document.getElementById("kpiCarryFwd").textContent = carryFwd.toLocaleString("en-IN");
+    document.getElementById("kpiCarryFwdVal").textContent = `Old Risk: ₹${carryFwdVal.toLocaleString("en-IN")}`;
+    document.getElementById("kpiPending").textContent = pending.toLocaleString("en-IN");
+    document.getElementById("kpiPendingVal").textContent = `Risk: ₹${pendingVal.toLocaleString("en-IN")}`;
 
-      try {
-        const res = await apiCall({
-          action: "login",
-          username: document.getElementById("loginUser").value,
-          password: document.getElementById("loginPass").value
-        });
-        if (!res.success || !res.user) {
-          errBox.textContent = res.error || "Login failed. Check credentials or redeploy Apps Script.";
-          errBox.classList.remove("hidden");
-        } else {
-          authToken = res.token;
-          currentUser = res.user;
-          localStorage.setItem("edlv_token", authToken);
-          localStorage.setItem("edlv_user", JSON.stringify(currentUser));
-          initRoleUI();
-          fetchDashboardData();
-        }
-      } catch (err) {
-        errBox.textContent = err.message;
-        errBox.classList.remove("hidden");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Unlock System";
-      }
-    }
+    // 2. ₹1+ LOSS PREVENTION RED ALERT BANNER
+    const riskParcels = parcels
+      .filter(p => p.btsStatus === "Pending" && Number(p.amount) >= 1)
+      .sort((a, b) => Number(b.amount) - Number(a.amount));
 
-    function logout() {
-      if (isCameraRunning && html5QrCode) {
-        html5QrCode.stop().catch(() => {});
-        isCameraRunning = false;
-      }
-      localStorage.removeItem("edlv_token");
-      localStorage.removeItem("edlv_user");
-      authToken = "";
-      currentUser = null;
-      document.getElementById("appView").style.display = "none";
-      document.getElementById("daView").style.display = "none";
-      document.getElementById("logoutBtn").style.display = "none";
-      document.getElementById("loginView").style.display = "flex";
-      document.getElementById("userBadge").textContent = "Authentication Required";
-    }
-
-    function initRoleUI() {
-      if (!currentUser || !currentUser.role) {
-        logout();
-        return;
-      }
-      document.getElementById("loginView").style.display = "none";
-      document.getElementById("logoutBtn").style.display = "inline-block";
-      document.getElementById("userBadge").textContent = `${currentUser.fullName || currentUser.username} (${currentUser.role} • ${currentUser.stationId})`;
-
-      if (currentUser.role === "DA") {
-        document.getElementById("appView").style.display = "none";
-        document.getElementById("daView").style.display = "flex";
-        return;
-      }
-
-      document.getElementById("daView").style.display = "none";
-      document.getElementById("appView").style.display = "flex";
-
-      const isAdmin = (currentUser.role === "MasterAdmin" || currentUser.role === "SubAdmin");
-      const isMaster = (currentUser.role === "MasterAdmin");
-
-      document.getElementById("tab-admin").style.display = isAdmin ? "inline-flex" : "none";
-
-      document.querySelectorAll(".master-only").forEach(el => {
-        if (el.tagName === "DIV" && el.classList.contains("flex")) {
-          el.style.display = isMaster ? "flex" : "none";
-        } else {
-          el.style.display = isMaster ? "block" : "none";
-        }
-      });
-
-      if (currentUser.role === "SubAdmin") {
-        document.getElementById("roleCreatorHint").textContent = `Station Admin Mode (${currentUser.stationId}): Aap sirf Scanner Operator aur DA add kar sakte hain.`;
-      } else if (isMaster) {
-        document.getElementById("roleCreatorHint").textContent = "Master Admin Mode: Aap Station Admin (Sub-Admin), Scanner, aur DA teeno add kar sakte hain.";
-      }
-    }
-
-    function switchTab(tabName) {
-      const displayMap = {
-        reports: "block",
-        scanner: "grid",
-        pending: "block",
-        daLogs: "block",
-        admin: "block"
-      };
-      ["reports", "scanner", "pending", "daLogs", "admin"].forEach(t => {
-        const sec = document.getElementById("sec-" + t);
-        const btn = document.getElementById("tab-" + t);
-        if (sec) sec.style.display = (t === tabName) ? displayMap[t] : "none";
-        if (btn) {
-          if (t === tabName) {
-            btn.classList.add("bg-emerald-500", "text-slate-950");
-            btn.classList.remove("bg-slate-800", "text-slate-300", "bg-amber-500/20", "text-amber-300");
-          } else if (t === "admin") {
-            btn.classList.remove("bg-emerald-500", "text-slate-950");
-            btn.classList.add("bg-amber-500/20", "text-amber-300");
-          } else {
-            btn.classList.remove("bg-emerald-500", "text-slate-950");
-            btn.classList.add("bg-slate-800", "text-slate-300");
-          }
-        }
-      });
-    }
-
-    async function fetchDashboardData() {
-      try {
-        const res = await apiCall({ action: "getDashboardData" });
-        if (!res.success) return;
-        dashboardCache = res;
-
-        const stOptions = res.stationsList.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
-        const globalFilter = document.getElementById("globalStationFilter");
-        const prevFilter = globalFilter.value || "ALL";
-        globalFilter.innerHTML = `<option value="ALL">All Stations (Combined)</option>` + stOptions;
-        globalFilter.value = prevFilter;
-
-        const realStations = res.stationsList.filter(s => s.id !== "MASTER_HUB");
-        const realStOptions = realStations.length
-          ? realStations.map(s => `<option value="${s.id}">${s.name}</option>`).join("")
-          : `<option value="">-- Pehle Station Banayein --</option>`;
-
-        document.getElementById("mpdStationSelect").innerHTML = stOptions || realStOptions;
-        document.getElementById("newUserStation").innerHTML = realStOptions;
-
-        const dateSel = document.getElementById("quickDateSelect");
-        const prevDate = dateSel.value || "ALL";
-        const dateOpts = (res.availableDates || []).map(d => `<option value="${d}">${d === res.todayDate ? d + " (Today)" : d}</option>`).join("");
-        dateSel.innerHTML = `<option value="ALL">All Dates (Historical + Today)</option>` + dateOpts;
-        dateSel.value = prevDate;
-
-        renderDirectories();
-
-        if (currentUser.role === "DA") {
-          renderDAView();
-        } else {
-          applyFilters();
-        }
-      } catch (e) {
-        console.error(e);
-      }
-    }
-
-    function handleQuickDateChange() {
-      const val = document.getElementById("quickDateSelect").value;
-      selectedDateFilter = val;
-      document.getElementById("customDateInput").value = (val !== "ALL") ? val : "";
-      applyFilters();
-    }
-
-    function handleCustomDateChange() {
-      const val = document.getElementById("customDateInput").value;
-      selectedDateFilter = val || "ALL";
-      const quickSel = document.getElementById("quickDateSelect");
-      if ([...quickSel.options].some(o => o.value === selectedDateFilter)) {
-        quickSel.value = selectedDateFilter;
-      } else {
-        quickSel.value = "ALL";
-      }
-      applyFilters();
-    }
-
-    function getFilteredData() {
-      const selectedSt = currentUser.role === "MasterAdmin"
-        ? document.getElementById("globalStationFilter").value
-        : currentUser.stationId;
-
-      const parcels = dashboardCache.parcels.filter(p => {
-        if (selectedSt !== "ALL" && p.stationId !== selectedSt) return false;
-        if (selectedDateFilter !== "ALL" && p.recordDate !== selectedDateFilter) return false;
-        return true;
-      });
-
-      const logs = dashboardCache.recentLogs.filter(l => {
-        if (selectedSt !== "ALL" && l.stationId !== selectedSt) return false;
-        if (selectedDateFilter !== "ALL" && l.recordDate !== selectedDateFilter) return false;
-        return true;
-      });
-
-      const photos = dashboardCache.photoLogs.filter(ph => {
-        if (selectedSt !== "ALL" && ph.stationId !== selectedSt) return false;
-        if (selectedDateFilter !== "ALL" && ph.recordDate !== selectedDateFilter) return false;
-        return true;
-      });
-
-      return { selectedSt, parcels, logs, photos };
-    }
-
-    function applyFilters() {
-      const { selectedSt, parcels, logs, photos } = getFilteredData();
-
-      document.getElementById("activeFilterBadge").textContent =
-        `Scope: ${selectedSt === "ALL" ? "All Stations" : selectedSt} • Date: ${selectedDateFilter}`;
-
-      let total = parcels.length, totalAmt = 0;
-      let btsDone = 0, photoDone = 0, fallbackDone = 0, pending = 0, pendingAmt = 0;
-
-      parcels.forEach(p => {
-        totalAmt += (p.amount || 0);
-        if (p.btsStatus === "BTS Done") {
-          btsDone++;
-        } else if (p.btsStatus === "Photo Proof Logged") {
-          photoDone++;
-        } else if (p.btsStatus === "Fallback Resolved") {
-          fallbackDone++;
-        } else {
-          pending++;
-          pendingAmt += (p.amount || 0);
-        }
-      });
-
-      const completedTotal = btsDone + photoDone + fallbackDone;
-      const pct = total > 0 ? ((completedTotal / total) * 100).toFixed(1) : "0.0";
-
-      document.getElementById("kpiTotal").textContent = total.toLocaleString("en-IN");
-      document.getElementById("kpiTotalAmt").textContent = `Value: ₹${totalAmt.toLocaleString("en-IN")}`;
-      document.getElementById("kpiBts").textContent = btsDone.toLocaleString("en-IN");
-      document.getElementById("kpiCompletionPct").textContent = `${pct}% Overall Cleared`;
-      document.getElementById("kpiPhotos").textContent = photoDone.toLocaleString("en-IN");
-      document.getElementById("kpiFallback").textContent = fallbackDone.toLocaleString("en-IN");
-      document.getElementById("kpiPending").textContent = pending.toLocaleString("en-IN");
-      document.getElementById("kpiPendingAmt").textContent = `Risk: ₹${pendingAmt.toLocaleString("en-IN")}`;
-
-      renderAssociateReport();
-      renderRecentLogs(logs);
-      renderPendingTable();
-      renderPhotoLogs(photos);
-    }
-
-    function buildAssociateSummaryRows() {
-      const { parcels } = getFilteredData();
-      const q = (document.getElementById("daReportSearch").value || "").trim().toUpperCase();
-      const map = new Map();
-
-      parcels.forEach(p => {
-        const key = `${p.stationName}__${p.associateId || p.associateName}`;
-        if (!map.has(key)) {
-          map.set(key, {
-            stationName: p.stationName,
-            associateName: p.associateName || "Unassigned",
-            associateId: p.associateId || "-",
-            assigned: 0,
-            btsDone: 0,
-            photoProof: 0,
-            fallback: 0,
-            pending: 0,
-            pendingValue: 0
-          });
-        }
-        const row = map.get(key);
-        row.assigned++;
-        if (p.btsStatus === "BTS Done") row.btsDone++;
-        else if (p.btsStatus === "Photo Proof Logged") row.photoProof++;
-        else if (p.btsStatus === "Fallback Resolved") row.fallback++;
-        else {
-          row.pending++;
-          row.pendingValue += (p.amount || 0);
-        }
-      });
-
-      return Array.from(map.values())
-        .filter(r => !q || r.associateName.toUpperCase().includes(q) || r.associateId.toUpperCase().includes(q) || r.stationName.toUpperCase().includes(q))
-        .sort((a, b) => b.pending - a.pending);
-    }
-
-    function renderAssociateReport() {
-      const rows = buildAssociateSummaryRows();
-      const tbody = document.getElementById("associateReportBody");
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="10" class="p-6 text-center text-slate-500">Is date ya station ke liye koi manifest data nahi mila.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = rows.map(r => {
-        const cleared = r.btsDone + r.photoProof + r.fallback;
-        const pct = r.assigned > 0 ? Math.round((cleared / r.assigned) * 100) : 0;
-        const badgeCls = pct >= 90 ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-          : pct >= 60 ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
-          : "bg-red-500/15 text-red-400 border-red-500/30";
-
-        return `
-          <tr class="hover:bg-slate-800/40">
-            <td class="p-2.5 text-slate-300">${r.stationName}</td>
-            <td class="p-2.5 font-bold text-white">${r.associateName}</td>
-            <td class="p-2.5 text-slate-400 font-mono">${r.associateId}</td>
-            <td class="p-2.5 text-center font-bold text-white">${r.assigned}</td>
-            <td class="p-2.5 text-center font-semibold text-emerald-400">${r.btsDone}</td>
-            <td class="p-2.5 text-center font-semibold text-sky-400">${r.photoProof}</td>
-            <td class="p-2.5 text-center font-semibold text-amber-400">${r.fallback}</td>
-            <td class="p-2.5 text-center font-bold text-red-400">${r.pending}</td>
-            <td class="p-2.5 text-right font-semibold text-red-300">₹${r.pendingValue.toLocaleString("en-IN")}</td>
-            <td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-lg border text-[11px] font-bold ${badgeCls}">${pct}%</span></td>
-          </tr>`;
-      }).join("");
-    }
-
-    function renderDirectories() {
-      const stBody = document.getElementById("stationsDirBody");
-      if (stBody) {
-        const sts = dashboardCache.stationsDirectory || [];
-        stBody.innerHTML = sts.length
-          ? sts.map(s => `<tr><td class="p-2 font-bold text-white">${s.name}</td><td class="p-2 font-mono text-slate-400">${s.id}</td><td class="p-2 text-slate-400">${s.createdAt || "-"}</td></tr>`).join("")
-          : `<tr><td colspan="3" class="p-4 text-center text-slate-500">No stations registered yet.</td></tr>`;
-      }
-
-      const uBody = document.getElementById("usersDirBody");
-      if (uBody) {
-        const us = dashboardCache.usersDirectory || [];
-        uBody.innerHTML = us.length
-          ? us.map(u => {
-              const isAct = u.status.toLowerCase() === "active";
-              const btnHtml = u.username.toLowerCase() === "master"
-                ? `<span class="text-[10px] text-emerald-400 font-bold">LOCKED ACTIVE</span>`
-                : `<button onclick="toggleUserActive('${u.username}')" class="px-2 py-0.5 rounded text-[10px] font-bold ${isAct ? "bg-emerald-500/20 text-emerald-300" : "bg-red-500/20 text-red-300"}">${u.status} ↻</button>`;
-              return `<tr>
-                <td class="p-2"><span class="font-bold text-white">${u.fullName}</span> <span class="text-slate-400">(${u.username})</span></td>
-                <td class="p-2 text-sky-300 font-semibold">${u.role}</td>
-                <td class="p-2 text-slate-400">${u.stationId}</td>
-                <td class="p-2 text-right">${btnHtml}</td>
-              </tr>`;
-            }).join("")
-          : `<tr><td colspan="4" class="p-4 text-center text-slate-500">No users found.</td></tr>`;
-      }
-    }
-
-    async function toggleUserActive(username) {
-      try {
-        const res = await apiCall({ action: "toggleUserStatus", targetUsername: username });
-        if (res.success) fetchDashboardData();
-        else alert(res.error);
-      } catch (e) {
-        alert(e.message);
-      }
-    }
-
-    function renderRecentLogs(logs) {
-      document.getElementById("scanFeedCount").textContent = `${logs.length} scans`;
-      const container = document.getElementById("recentLogsList");
-      if (!logs.length) {
-        container.innerHTML = `<p class="text-slate-500 text-center py-6">No scans recorded for selected filter.</p>`;
-        return;
-      }
-      container.innerHTML = logs.map(l => {
-        const badgeColor = l.result === "SUCCESS" ? "text-emerald-400 bg-emerald-500/10"
-          : l.result === "DUPLICATE" || l.result === "FALLBACK_OK" ? "text-amber-400 bg-amber-500/10"
-          : "text-red-400 bg-red-500/10";
-        return `
-          <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
-            <div>
-              <p class="font-bold text-white">${l.code} <span class="text-[10px] text-slate-400">(${l.stationName})</span></p>
-              <p class="text-[11px] text-slate-400">${l.timestamp} • ${l.scanType} • By ${l.scannedBy}</p>
-            </div>
-            <span class="px-2 py-1 rounded-lg text-[10px] font-bold ${badgeColor}">${l.result}</span>
-          </div>`;
-      }).join("");
-    }
-
-    function renderPendingTable() {
-      const { parcels } = getFilteredData();
-      const statusMode = document.getElementById("parcelStatusFilter").value;
-      const q = (document.getElementById("pendingSearchInput").value || "").trim().toUpperCase();
-
-      const filtered = parcels.filter(p => {
-        if (statusMode === "PENDING" && p.btsStatus !== "Pending") return false;
-        if (statusMode === "DONE" && p.btsStatus === "Pending") return false;
-        if (q && !(p.trackingId.includes(q) || p.associateName.toUpperCase().includes(q) || p.associateId.toUpperCase().includes(q) || p.sellerName.toUpperCase().includes(q))) return false;
-        return true;
-      });
-
-      const totalVal = filtered.reduce((sum, p) => sum + (p.amount || 0), 0);
-      document.getElementById("pendingTotalValBadge").textContent = `Count (${filtered.length}): ₹${totalVal.toLocaleString("en-IN")}`;
-
-      const tbody = document.getElementById("pendingTableBody");
-      if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-500">No parcels match this filter.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = filtered.slice(0, 500).map(p => {
-        const stColor = p.btsStatus === "Pending" ? "text-red-400" : "text-emerald-400";
-        return `
-          <tr class="hover:bg-slate-800/40">
-            <td class="p-2.5 text-slate-400">${p.recordDate || "-"}</td>
-            <td class="p-2.5 text-slate-300">${p.stationName}</td>
-            <td class="p-2.5 font-bold text-white">${p.trackingId}</td>
-            <td class="p-2.5 text-slate-300">${p.associateName} (${p.associateId})</td>
-            <td class="p-2.5 text-slate-400">${p.sellerName}</td>
-            <td class="p-2.5 font-semibold ${stColor}">${p.btsStatus}</td>
-            <td class="p-2.5 text-right font-semibold text-amber-400">₹${p.amount}</td>
-          </tr>`;
-      }).join("");
-    }
-
-    function renderPhotoLogs(photos) {
-      document.getElementById("photoLogsCount").textContent = `${photos.length} proofs`;
-      const grid = document.getElementById("photoLogsGrid");
-      if (!photos.length) {
-        grid.innerHTML = `<p class="text-slate-500 text-xs col-span-full text-center py-6">No DA photo proofs found for selected filter.</p>`;
-        return;
-      }
-      grid.innerHTML = photos.map(ph => `
-        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5 text-xs">
-          <div class="flex justify-between items-center">
-            <span class="font-bold text-emerald-400">${ph.trackingId}</span>
-            <span class="text-[10px] text-slate-400">${ph.folderDate}</span>
+    const banner = document.getElementById("lossAlertBanner");
+    if (CURRENT_USER.role !== "DA" && riskParcels.length > 0) {
+      banner.classList.remove("hidden");
+      document.getElementById("lossAlertSummaryText").textContent =
+        `${riskParcels.length} Parcels (≥ ₹1) Pending BTS • Total Financial Exposure: ₹${pendingVal.toLocaleString("en-IN")}`;
+      document.getElementById("lossAlertCards").innerHTML = riskParcels.slice(0, 12).map(p => `
+        <div class="p-2.5 rounded-xl bg-slate-950/90 border border-red-500/70">
+          <div class="flex justify-between items-center mb-1">
+            <span class="font-mono font-bold text-white">${p.trackingId}</span>
+            <span class="px-2 py-0.5 rounded bg-red-600 text-white font-black text-[10px]">₹${Number(p.amount).toLocaleString("en-IN")}</span>
           </div>
-          <p class="text-slate-300">DA: <b>${ph.associateName}</b> (${ph.associateId})</p>
-          <p class="text-slate-400 truncate">Seller: ${ph.sellerName} • ₹${ph.amount}</p>
-          <a href="${ph.url}" target="_blank" class="inline-block mt-1 px-3 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 font-semibold hover:bg-sky-500/30">View Drive Photo ↗</a>
-        </div>`).join("");
+          <div class="text-slate-300 truncate">DA: <b>${p.associateName}</b></div>
+          <div class="text-slate-400 truncate">Seller: ${p.sellerName || "N/A"}</div>
+        </div>
+      `).join("");
+    } else {
+      banner.classList.add("hidden");
     }
 
-    async function toggleCamera() {
-      const btn = document.getElementById("toggleCamBtn");
-      if (isCameraRunning && html5QrCode) {
-        await html5QrCode.stop();
-        isCameraRunning = false;
-        btn.textContent = "Start Scanner Camera";
-        btn.classList.replace("bg-red-500", "bg-emerald-500");
-        document.getElementById("reader").innerHTML = "Camera Standby";
-        return;
-      }
-
-      html5QrCode = new Html5Qrcode("reader");
-      try {
-        await html5QrCode.start(
-          { facingMode: "environment" },
-          { fps: 12, qrbox: { width: 250, height: 150 } },
-          (decodedText) => submitScanCode(decodedText)
-        );
-        isCameraRunning = true;
-        btn.textContent = "Stop Scanner Camera";
-        btn.classList.replace("bg-emerald-500", "bg-red-500");
-      } catch (err) {
-        alert("Camera access failed: " + err);
-      }
-    }
-
-    function handleManualScan(e) {
-      e.preventDefault();
-      const input = document.getElementById("manualBarcodeInput");
-      const val = input.value.trim();
-      if (!val) return;
-      input.value = "";
-      submitScanCode(val);
-    }
-
-    async function submitScanCode(rawCode) {
-      const code = rawCode.replace(/\s+/g, "").toUpperCase();
-      if (!code || isScanInFlight) return;
-
-      const now = Date.now();
-      if (recentBarcodeCooldown.has(code) && now - recentBarcodeCooldown.get(code) < 2500) {
-        return;
-      }
-      recentBarcodeCooldown.set(code, now);
-      isScanInFlight = true;
-
-      const feedback = document.getElementById("scanFeedback");
-      const card = document.getElementById("scannerCard");
-      const isFallback = document.getElementById("fallbackToggle").checked;
-      const prefStation = currentUser.role === "MasterAdmin"
-        ? document.getElementById("globalStationFilter").value
-        : currentUser.stationId;
-
-      feedback.innerHTML = `<p class="text-xs text-sky-400 animate-pulse">Verifying ${code}...</p>`;
-
-      try {
-        const res = await apiCall({
-          action: "scanParcel",
-          code,
-          isFallback,
-          preferredStationId: prefStation
-        });
-
-        card.classList.remove("scan-flash-success", "scan-flash-error", "scan-flash-warn");
-        void card.offsetWidth;
-
-        if (res.status === "SUCCESS") {
-          playBeep("SUCCESS");
-          card.classList.add("scan-flash-success");
-          feedback.innerHTML = `<p class="text-sm font-bold text-emerald-400">✅ ${res.message}</p><p class="text-[11px] text-slate-400">${code}</p>`;
-        } else if (res.status === "DUPLICATE" || res.status === "FALLBACK") {
-          playBeep(res.status);
-          card.classList.add("scan-flash-warn");
-          feedback.innerHTML = `<p class="text-sm font-bold text-amber-400">⚠️ ${res.message}</p><p class="text-[11px] text-slate-400">${code}</p>`;
-        } else {
-          playBeep("ERROR");
-          card.classList.add("scan-flash-error");
-          feedback.innerHTML = `<p class="text-sm font-bold text-red-400">❌ ${res.message || res.error}</p><p class="text-[11px] text-slate-400">${code}</p>`;
-        }
-        fetchDashboardData();
-      } catch (err) {
-        playBeep("ERROR");
-        feedback.innerHTML = `<p class="text-xs text-red-400">${err.message}</p>`;
-      } finally {
-        isScanInFlight = false;
-      }
-    }
-
-    function processMPDUpload() {
-      const fileInput = document.getElementById("mpdFileInput");
-      const statusMsg = document.getElementById("mpdStatusMsg");
-      const btn = document.getElementById("uploadMpdBtn");
-
-      if (!fileInput.files.length) {
-        statusMsg.textContent = "Please select an Excel or CSV file first.";
-        return;
-      }
-
-      btn.disabled = true;
-      statusMsg.textContent = "Parsing manifest file...";
-
-      const reader = new FileReader();
-      reader.onload = async (evt) => {
-        try {
-          const wb = XLSX.read(evt.target.result, { type: "binary" });
-          const ws = wb.Sheets[wb.SheetNames[0]];
-          const rawRows = XLSX.utils.sheet_to_json(ws, { defval: "" });
-
-          const normalized = rawRows.map(r => {
-            const keys = Object.keys(r);
-            const findCol = (patterns) => {
-              const k = keys.find(key => patterns.some(p => key.toLowerCase().replace(/[^a-z0-9]/g, "").includes(p)));
-              return k ? r[k] : "";
-            };
-            return {
-              trackingId: findCol(["tracking", "awb", "waybill", "barcode", "shipmentid"]),
-              associateName: findCol(["associatename", "daname", "drivername", "couriername", "fe"]),
-              associateId: findCol(["associateid", "daid", "driverid", "feid", "empid"]),
-              sellerName: findCol(["seller", "merchant", "vendor", "shipper"]),
-              address: findCol(["address", "location", "area", "pincode"]),
-              amount: findCol(["amount", "cod", "value", "price", "collectable"]),
-              pickupStatus: findCol(["status", "pickupstatus"]) || "Pickup Done"
-            };
-          }).filter(item => String(item.trackingId || "").trim() !== "");
-
-          if (!normalized.length) {
-            statusMsg.textContent = "No valid Tracking IDs detected in file.";
-            btn.disabled = false;
-            return;
-          }
-
-          statusMsg.textContent = `Uploading ${normalized.length} records to server...`;
-          const targetSt = currentUser.role === "MasterAdmin"
-            ? document.getElementById("mpdStationSelect").value
-            : currentUser.stationId;
-
-          const res = await apiCall({
-            action: "uploadMPD",
-            records: normalized,
-            targetStationId: targetSt
-          });
-
-          if (res.success) {
-            statusMsg.innerHTML = `<span class="text-emerald-400">✅ Added: ${res.added} | Duplicates Skipped: ${res.duplicatesSkipped}</span>`;
-            fileInput.value = "";
-            fetchDashboardData();
-          } else {
-            statusMsg.innerHTML = `<span class="text-red-400">❌ ${res.error}</span>`;
-          }
-        } catch (err) {
-          statusMsg.innerHTML = `<span class="text-red-400">❌ ${err.message}</span>`;
-        } finally {
-          btn.disabled = false;
-        }
-      };
-      reader.readAsBinaryString(fileInput.files[0]);
-    }
-
-    async function handleCreateUserSubmit(e) {
-      e.preventDefault();
-      const msg = document.getElementById("createUserMsg");
-      const btn = document.getElementById("createUserBtn");
-      btn.disabled = true;
-
-      try {
-        const res = await apiCall({
-          action: "addUser",
-          newUser: {
-            fullName: document.getElementById("newUserFullName").value,
-            associateId: document.getElementById("newUserAssocId").value,
-            username: document.getElementById("newUsername").value,
-            password: document.getElementById("newPassword").value,
-            role: document.getElementById("newUserRole").value,
-            stationId: document.getElementById("newUserStation").value
-          }
-        });
-        if (res.success) {
-          msg.innerHTML = `<span class="text-emerald-400">✅ ${res.message}</span>`;
-          e.target.reset();
-          fetchDashboardData();
-        } else {
-          msg.innerHTML = `<span class="text-red-400">❌ ${res.error}</span>`;
-        }
-      } catch (err) {
-        msg.innerHTML = `<span class="text-red-400">❌ ${err.message}</span>`;
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    async function handleRegisterStationSubmit(e) {
-      e.preventDefault();
-      const msg = document.getElementById("regStationMsg");
-      const btn = document.getElementById("regStationBtn");
-      btn.disabled = true;
-      msg.textContent = "Creating Station Google Sheet & Drive Folder...";
-
-      try {
-        const res = await apiCall({
-          action: "registerStation",
-          stationName: document.getElementById("newStationName").value
-        });
-        if (res.success) {
-          msg.innerHTML = `<span class="text-emerald-400">✅ Station "${res.stationName}" (${res.stationId}) created!</span>`;
-          e.target.reset();
-          fetchDashboardData();
-        } else {
-          msg.innerHTML = `<span class="text-red-400">❌ ${res.error}</span>`;
-        }
-      } catch (err) {
-        msg.innerHTML = `<span class="text-red-400">❌ ${err.message}</span>`;
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    function exportAssociateReportExcel() {
-      const rows = buildAssociateSummaryRows();
-      if (!rows.length) return alert("No associate data to export.");
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "DA_Performance_Report");
-      XLSX.writeFile(wb, `eDelivery_DA_Report_${selectedDateFilter}.xlsx`);
-    }
-
-    function exportFullManifestExcel() {
-      const { parcels } = getFilteredData();
-      if (!parcels.length) return alert("No manifest data to export.");
-      const ws = XLSX.utils.json_to_sheet(parcels);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Complete_Manifest");
-      XLSX.writeFile(wb, `eDelivery_Complete_Report_${selectedDateFilter}.xlsx`);
-    }
-
-    function exportPendingExcel() {
-      const { parcels } = getFilteredData();
-      const pending = parcels.filter(p => p.btsStatus === "Pending");
-      if (!pending.length) return alert("No pending parcels to export.");
-      const ws = XLSX.utils.json_to_sheet(pending);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Pending_BTS");
-      XLSX.writeFile(wb, `eDelivery_Pending_BTS_${selectedDateFilter}.xlsx`);
-    }
-
-    function renderDAView() {
-      const pending = dashboardCache.parcels.filter(p => p.btsStatus === "Pending");
-      const done = dashboardCache.parcels.filter(p => p.btsStatus !== "Pending");
-      document.getElementById("daKpiPending").textContent = pending.length;
-      document.getElementById("daKpiDone").textContent = done.length;
-
-      const list = document.getElementById("daPendingList");
-      if (!pending.length) {
-        list.innerHTML = `<p class="text-slate-500 text-center py-4">No pending parcels assigned.</p>`;
-        return;
-      }
-      list.innerHTML = pending.map(p => `
-        <div onclick='fillDAForm(${JSON.stringify(p)})' class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-500 cursor-pointer flex justify-between items-center">
-          <div>
-            <p class="font-bold text-white">${p.trackingId}</p>
-            <p class="text-[11px] text-slate-400">${p.sellerName} • ₹${p.amount}</p>
-          </div>
-          <span class="text-[10px] text-emerald-400 font-bold">Select →</span>
-        </div>`).join("");
-    }
-
-    function fillDAForm(p) {
-      document.getElementById("daTrackingInput").value = p.trackingId;
-      document.getElementById("daSellerInput").value = p.sellerName;
-      document.getElementById("daAmountInput").value = p.amount;
-      document.getElementById("daAddressInput").value = p.address;
-    }
-
-    function compressImageToBase64(file, maxWidth = 1024, quality = 0.75) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            const scale = Math.min(1, maxWidth / img.width);
-            const canvas = document.createElement("canvas");
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL("image/jpeg", quality));
-          };
-          img.onerror = reject;
-          img.src = e.target.result;
+    // 3. ASSOCIATE (DA) REPORT + EOD GATE-PASS
+    const daMap = {};
+    parcels.forEach(p => {
+      const key = `${p.stationName}__${p.associateId}__${p.associateName}`;
+      if (!daMap[key]) {
+        daMap[key] = {
+          station: p.stationName,
+          name: p.associateName,
+          id: p.associateId,
+          supervisor: p.supervisor || "Unassigned",
+          assigned: 0,
+          done: 0,
+          photo: 0,
+          pending: 0,
+          pendingVal: 0
         };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
+      }
+      daMap[key].assigned++;
+      if (p.btsStatus === "Pending") {
+        daMap[key].pending++;
+        daMap[key].pendingVal += Number(p.amount || 0);
+      } else {
+        daMap[key].done++;
+        if (p.btsStatus === "Photo Proof Logged") daMap[key].photo++;
+      }
+    });
+
+    const q = (document.getElementById("daSearchInput").value || "").toLowerCase();
+    const daRows = Object.values(daMap)
+      .filter(d => !q || d.name.toLowerCase().includes(q) || d.id.toLowerCase().includes(q) || d.supervisor.toLowerCase().includes(q))
+      .sort((a, b) => b.pending - a.pending || b.assigned - a.assigned);
+
+    document.getElementById("daReportBody").innerHTML = daRows.map(d => {
+      const isCleared = d.pending === 0;
+      const riskBadge = d.pendingVal >= 1
+        ? `<span class="px-2 py-0.5 rounded bg-red-600 text-white font-bold text-[10px]">₹${d.pendingVal.toLocaleString("en-IN")}</span>`
+        : `<span class="text-slate-400">₹0</span>`;
+      const gatePassHtml = isCleared
+        ? `<button onclick='openGatePassModal(${JSON.stringify(d).replace(/'/g, "&apos;")})' class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px]">✅ EOD CLEARED (Slip)</button>`
+        : `<span class="px-2.5 py-1 rounded-lg bg-red-950/90 border border-red-500/60 text-red-300 font-bold text-[11px]">⛔ HOLD (${d.pending} Pending)</span>`;
+
+      return `
+        <tr class="hover:bg-slate-900/60">
+          <td class="py-2.5 px-2 font-semibold text-slate-300">${d.station}</td>
+          <td class="py-2.5 px-2 font-bold text-white">${d.name}</td>
+          <td class="py-2.5 px-2 font-mono text-slate-400">${d.id}</td>
+          <td class="py-2.5 px-2 text-amber-300">${d.supervisor}</td>
+          <td class="py-2.5 px-2 text-right font-bold">${d.assigned}</td>
+          <td class="py-2.5 px-2 text-right text-emerald-400 font-bold">${d.done}</td>
+          <td class="py-2.5 px-2 text-right text-sky-400">${d.photo}</td>
+          <td class="py-2.5 px-2 text-right font-black ${d.pending > 0 ? 'text-red-400' : 'text-slate-500'}">${d.pending}</td>
+          <td class="py-2.5 px-2 text-right">${riskBadge}</td>
+          <td class="py-2.5 px-2 text-center">${gatePassHtml}</td>
+        </tr>
+      `;
+    }).join("");
+
+    // 4. COPY-FORWARD EOD SUMMARY TEXT
+    buildCopyForwardEodText(parcels, total, done, pending, pendingVal);
+
+    // 5. PARCELS TABLE & DA QUICK LIST
+    renderParcelsAndDaLists(parcels);
+  }
+
+  function buildCopyForwardEodText(parcels, total, done, pending, pendingVal) {
+    const stSummary = {};
+    const supSummary = {};
+    const pendingList = [];
+
+    parcels.forEach(p => {
+      const st = p.stationName || "Station";
+      const sup = p.supervisor || "Unassigned";
+      if (!stSummary[st]) stSummary[st] = { picked: 0, done: 0, pending: 0, val: 0 };
+      if (!supSummary[sup]) supSummary[sup] = { picked: 0, done: 0, pending: 0, val: 0 };
+
+      stSummary[st].picked++;
+      supSummary[sup].picked++;
+
+      if (p.btsStatus === "Pending") {
+        stSummary[st].pending++;
+        stSummary[st].val += Number(p.amount || 0);
+        supSummary[sup].pending++;
+        supSummary[sup].val += Number(p.amount || 0);
+        pendingList.push(p);
+      } else {
+        stSummary[st].done++;
+        supSummary[sup].done++;
+      }
+    });
+
+    const nowTime = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+    let txt = `📦 *eDelivery BTS & EOD Summary Report*\n🕒 ${nowTime}\n`;
+    txt += `Total Picked: *${total}* | BTS Done: *${done}* | Pending: *${pending}* | Pending Value: *₹${pendingVal.toLocaleString("en-IN")}*\n`;
+    txt += `------------------------------------\n`;
+
+    txt += `🏢 *STATION-WISE SUMMARY:*\n`;
+    Object.entries(stSummary).forEach(([st, s]) => {
+      txt += `• ${st}: Picked ${s.picked} | Done ${s.done} | Pend *${s.pending}* (₹${s.val.toLocaleString("en-IN")})\n`;
+    });
+
+    txt += `\n👨‍💼 *SUPERVISOR-WISE SUMMARY:*\n`;
+    Object.entries(supSummary).forEach(([sup, s]) => {
+      txt += `• ${sup}: Picked ${s.picked} | Done ${s.done} | Pend *${s.pending}* (₹${s.val.toLocaleString("en-IN")})\n`;
+    });
+
+    if (pendingList.length > 0) {
+      pendingList.sort((a, b) => Number(b.amount) - Number(a.amount));
+      txt += `\n🚨 *PENDING PARCELS (Tracking ID | Seller | ₹ Value):*\n`;
+      pendingList.slice(0, 40).forEach((p, i) => {
+        txt += `${i + 1}. ${p.trackingId} | ${p.sellerName || "N/A"} | ₹${Number(p.amount).toLocaleString("en-IN")} (${p.associateName})\n`;
       });
+      if (pendingList.length > 40) {
+        txt += `...and ${pendingList.length - 40} more pending parcels.\n`;
+      }
+    } else {
+      txt += `\n✅ *ALL PARCELS CLEARED! 0 PENDING.*\n`;
     }
 
-    async function handleDAPhotoSubmit(e) {
-      e.preventDefault();
-      const btn = document.getElementById("daUploadBtn");
-      const fb = document.getElementById("daUploadFeedback");
-      const file = document.getElementById("daPhotoInput").files[0];
-      if (!file) return;
+    document.getElementById("eodCopyBox").value = txt;
+  }
 
-      btn.disabled = true;
-      fb.innerHTML = `<span class="text-sky-400">Compressing & uploading photo...</span>`;
+  function copyEodSummary() {
+    const box = document.getElementById("eodCopyBox");
+    box.select();
+    navigator.clipboard.writeText(box.value);
+    alert("✅ EOD Summary copied! Ab WhatsApp ya Telegram mein paste karke forward kar dein.");
+  }
 
+  function shareEodWhatsApp() {
+    const txt = document.getElementById("eodCopyBox").value;
+    window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank");
+  }
+
+  function openGatePassModal(daObj) {
+    const nowStr = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+    const slip = `====================================
+   eDELIVERY EOD GATE-PASS SLIP
+====================================
+Status      : ✅ EOD CLEARED (NO DUES)
+Date/Time   : ${nowStr}
+Station     : ${daObj.station}
+Associate   : ${daObj.name}
+Assoc ID    : ${daObj.id}
+Supervisor  : ${daObj.supervisor}
+------------------------------------
+Total Assigned : ${daObj.assigned}
+BTS Verified   : ${daObj.done}
+Photo Proofs   : ${daObj.photo}
+Pending Count  : 0 (ZERO)
+Pending Value  : ₹0
+====================================
+Verified By : ${CURRENT_USER.fullName}`;
+    document.getElementById("gatePassContent").textContent = slip;
+    document.getElementById("gatePassModal").classList.remove("hidden");
+  }
+
+  function copyGatePassText() {
+    const txt = document.getElementById("gatePassContent").textContent;
+    navigator.clipboard.writeText(txt);
+    alert("✅ EOD Gate-Pass Slip copied!");
+  }
+
+  function renderParcelsAndDaLists(parcels) {
+    const statusF = document.getElementById("parcelStatusFilter").value;
+    const q = (document.getElementById("parcelSearchInput").value || "").toLowerCase();
+
+    const filtered = parcels.filter(p => {
+      if (statusF === "PENDING" && p.btsStatus !== "Pending") return false;
+      if (statusF === "CARRY_FWD" && !p.isCarryForward) return false;
+      if (q && !p.trackingId.toLowerCase().includes(q) && !p.sellerName.toLowerCase().includes(q) && !p.associateName.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    document.getElementById("parcelsTableBody").innerHTML = filtered.slice(0, 200).map(p => {
+      const cfTag = p.isCarryForward
+        ? `<span class="px-2 py-0.5 rounded bg-purple-600 text-white text-[10px] font-bold mr-1">YESTERDAY CF</span>`
+        : "";
+      const riskTag = (p.btsStatus === "Pending" && Number(p.amount) >= 1)
+        ? `<span class="px-2 py-0.5 rounded bg-red-600 text-white text-[10px] font-bold">₹1+ LOSS RISK</span>`
+        : `<span class="text-slate-500">-</span>`;
+      return `
+        <tr class="hover:bg-slate-900/60">
+          <td class="py-2 px-2 font-mono font-bold text-white">${p.trackingId}</td>
+          <td class="py-2 px-2 text-slate-300">${p.associateName}</td>
+          <td class="py-2 px-2 text-slate-400">${p.sellerName || "-"}</td>
+          <td class="py-2 px-2 text-right font-bold">₹${Number(p.amount).toLocaleString("en-IN")}</td>
+          <td class="py-2 px-2">${cfTag}${riskTag}</td>
+          <td class="py-2 px-2 font-bold ${p.btsStatus === 'Pending' ? 'text-red-400' : 'text-emerald-400'}">${p.btsStatus}</td>
+        </tr>
+      `;
+    }).join("");
+
+    // DA Quick Fill List
+    const pendingForDa = parcels.filter(p => p.btsStatus === "Pending");
+    document.getElementById("daPendingQuickList").innerHTML = pendingForDa.length === 0
+      ? `<p class="text-xs text-slate-500">No pending parcels assigned.</p>`
+      : pendingForDa.map(p => `
+        <div onclick="fillDaForm('${p.trackingId}', '${(p.sellerName || '').replace(/'/g, '')}', '${p.amount}', '${(p.address || '').replace(/'/g, '')}')"
+          class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-emerald-500 cursor-pointer flex justify-between items-center text-xs">
+          <div>
+            <div class="font-mono font-bold text-white">${p.trackingId}</div>
+            <div class="text-slate-400">${p.sellerName || "Seller"}</div>
+          </div>
+          <span class="px-2 py-0.5 rounded bg-red-600 text-white font-bold">₹${p.amount}</span>
+        </div>
+      `).join("");
+
+    // Photo Logs
+    document.getElementById("photoLogsGrid").innerHTML = (DASHBOARD_DATA.photoLogs || []).slice(0, 30).map(ph => `
+      <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+        <div class="font-mono font-bold text-emerald-400">${ph.trackingId}</div>
+        <div class="text-slate-300">DA: ${ph.associateName} • ₹${ph.amount}</div>
+        <a href="${ph.url}" target="_blank" class="inline-block mt-1.5 text-sky-400 underline font-semibold">View Drive Proof →</a>
+      </div>
+    `).join("");
+  }
+
+  function fillDaForm(awb, seller, amt, addr) {
+    document.getElementById("daAwbInput").value = awb;
+    document.getElementById("daSellerInput").value = seller;
+    document.getElementById("daAmountInput").value = amt;
+    document.getElementById("daAddressInput").value = addr;
+  }
+
+  // SCANNER + OFFLINE QUEUE HANDLER
+  function startCameraScanner() {
+    if (html5QrObj) return;
+    html5QrObj = new Html5Qrcode("qrReaderBox");
+    html5QrObj.start(
+      { facingMode: "environment" },
+      { fps: 12, qrbox: { width: 250, height: 150 } },
+      (decodedText) => {
+        const now = Date.now();
+        if (now - lastScanTime < 1100) return;
+        lastScanTime = now;
+        processScanCode(decodedText);
+      }
+    ).catch(err => alert("Camera Error: " + err + "\nChrome address bar ke left icon se Camera Allow karein."));
+  }
+
+  function stopCameraScanner() {
+    if (html5QrObj) {
+      html5QrObj.stop().then(() => { html5QrObj.clear(); html5QrObj = null; }).catch(() => { html5QrObj = null; });
+    }
+  }
+
+  function handleManualScanSubmit(e) {
+    e.preventDefault();
+    const inp = document.getElementById("manualBarcodeInput");
+    const code = inp.value.trim();
+    if (!code) return;
+    inp.value = "";
+    processScanCode(code);
+  }
+
+  async function processScanCode(code) {
+    const isFallback = document.getElementById("fallbackToggle").checked;
+    const prefSt = document.getElementById("stationFilter").value;
+    const banner = document.getElementById("scanFeedbackBanner");
+    const offlineTime = new Date().toISOString().replace("T", " ").substring(0, 19);
+
+    if (!navigator.onLine) {
+      const q = getOfflineQueue();
+      q.push({ code, isFallback, preferredStationId: prefSt, offlineTime });
+      saveOfflineQueue(q);
+      banner.className = "p-3 rounded-xl bg-amber-950 border border-amber-500 text-center text-xs font-bold text-amber-200";
+      banner.textContent = `📥 OFFLINE SAVED (${q.length} in queue): ${code}`;
+      return;
+    }
+
+    banner.textContent = `Scanning ${code}...`;
+    try {
+      const res = await apiCall("scanParcel", { code, isFallback, preferredStationId: prefSt });
+      if (res.status === "SUCCESS" || res.status === "FALLBACK") {
+        banner.className = "p-3 rounded-xl bg-emerald-950 border border-emerald-500 text-center text-xs font-bold text-emerald-300";
+      } else {
+        banner.className = "p-3 rounded-xl bg-red-950 border border-red-500 text-center text-xs font-bold text-red-300";
+      }
+      banner.textContent = `${code} → ${res.message || res.error}`;
+    } catch (err) {
+      // Network drop fallback
+      const q = getOfflineQueue();
+      q.push({ code, isFallback, preferredStationId: prefSt, offlineTime });
+      saveOfflineQueue(q);
+      banner.className = "p-3 rounded-xl bg-amber-950 border border-amber-500 text-center text-xs font-bold text-amber-200";
+      banner.textContent = `📥 NETWORK DROP — QUEUED OFFLINE (${q.length}): ${code}`;
+    }
+  }
+
+  async function syncOfflineScanQueue() {
+    const q = getOfflineQueue();
+    if (!q.length || !navigator.onLine) return;
+    try {
+      const res = await apiCall("syncOfflineScans", { scans: q });
+      if (res.success) {
+        saveOfflineQueue([]);
+        alert(`✅ ${res.synced} Offline Scans successfully server par sync ho gaye!`);
+        fetchDashboardData();
+      }
+    } catch (e) {}
+  }
+
+  // ADMIN & DA ACTIONS
+  async function handleCreateStation(e) {
+    e.preventDefault();
+    const name = document.getElementById("newStationName").value;
+    const res = await apiCall("registerStation", { stationName: name });
+    alert(res.success ? `✅ Station ${res.stationName} created!` : "❌ " + res.error);
+    if (res.success) { document.getElementById("newStationName").value = ""; fetchDashboardData(); }
+  }
+
+  async function handleCreateUser(e) {
+    e.preventDefault();
+    const res = await apiCall("addUser", {
+      newUser: {
+        username: document.getElementById("newUname").value,
+        password: document.getElementById("newUpass").value,
+        role: document.getElementById("newUrole").value,
+        stationId: document.getElementById("newUstation").value,
+        fullName: document.getElementById("newUfullname").value,
+        associateId: document.getElementById("newUassocId").value,
+        supervisor: document.getElementById("newUsupervisor").value
+      }
+    });
+    alert(res.success ? "✅ " + res.message : "❌ " + res.error);
+    if (res.success) fetchDashboardData();
+  }
+
+  async function handleMpdFileUpload(e) {
+    e.preventDefault();
+    const file = document.getElementById("mpdFileInput").files[0];
+    const targetStationId = document.getElementById("mpdTargetStation").value;
+    if (!file) return;
+    const btn = document.getElementById("mpdUploadBtn");
+    btn.disabled = true;
+    btn.textContent = "Uploading...";
+
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
       try {
-        const compressedBase64 = await compressImageToBase64(file);
-        const res = await apiCall({
-          action: "uploadDAPhoto",
-          trackingId: document.getElementById("daTrackingInput").value,
+        const wb = XLSX.read(evt.target.result, { type: "binary" });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        const records = rows.map(r => ({
+          trackingId: r["TrackingID"] || r["Tracking ID"] || r["AWB"] || Object.values(r)[0],
+          associateName: r["AssociateName"] || r["Associate Name"] || r["DA Name"] || "",
+          associateId: r["AssociateID"] || r["Associate ID"] || r["DA ID"] || "",
+          sellerName: r["SellerName"] || r["Seller Name"] || r["Seller"] || "",
+          address: r["Address"] || "",
+          amount: r["Amount"] || r["COD"] || 0,
+          pickupStatus: r["PickupStatus"] || "Pickup Done"
+        }));
+        const res = await apiCall("uploadMPD", { records, targetStationId });
+        alert(res.success ? `✅ Added: ${res.added} | Duplicates Skipped: ${res.duplicatesSkipped}` : "❌ " + res.error);
+        if (res.success) fetchDashboardData();
+      } catch (err) {
+        alert("File parse error: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "⬆ Upload & Map Manifest";
+      }
+    };
+    reader.readAsBinaryString(file);
+  }
+
+  async function handleDaPhotoSubmit(e) {
+    e.preventDefault();
+    const file = document.getElementById("daPhotoFile").files[0];
+    if (!file) return;
+    const btn = document.getElementById("daPhotoBtn");
+    btn.disabled = true;
+    btn.textContent = "Uploading Photo...";
+
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        const res = await apiCall("uploadDAPhoto", {
+          trackingId: document.getElementById("daAwbInput").value,
           sellerName: document.getElementById("daSellerInput").value,
           amount: document.getElementById("daAmountInput").value,
           address: document.getElementById("daAddressInput").value,
-          imageBase64: compressedBase64
+          imageBase64: evt.target.result
         });
-
+        alert(res.success ? "✅ Photo Proof Submitted!" : "❌ " + res.error);
         if (res.success) {
-          fb.innerHTML = `<span class="text-emerald-400">✅ Photo Proof Uploaded Successfully!</span>`;
-          e.target.reset();
+          document.getElementById("daAwbInput").value = "";
+          document.getElementById("daPhotoFile").value = "";
           fetchDashboardData();
-        } else {
-          fb.innerHTML = `<span class="text-red-400">❌ ${res.error}</span>`;
         }
-      } catch (err) {
-        fb.innerHTML = `<span class="text-red-400">❌ ${err.message}</span>`;
       } finally {
         btn.disabled = false;
+        btn.textContent = "Submit Photo Proof";
       }
-    }
-  </script>
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function exportDaReportExcel() {
+    const rows = [...document.querySelectorAll("#daReportBody tr")].map(tr => {
+      const cells = [...tr.querySelectorAll("td")].map(td => td.innerText.trim());
+      return {
+        Station: cells[0], AssociateName: cells[1], AssociateID: cells[2],
+        Supervisor: cells[3], Assigned: cells[4], BTSDone: cells[5],
+        PhotoProof: cells[6], Pending: cells[7], PendingValue: cells[8], GatePass: cells[9]
+      };
+    });
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "DA_EOD_Report");
+    XLSX.writeFile(wb, "eDelivery_DA_EOD_Report.xlsx");
+  }
+
+  function exportFullDataExcel() {
+    const ws = XLSX.utils.json_to_sheet(getFilteredParcels());
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "All_Parcels");
+    XLSX.writeFile(wb, "eDelivery_Full_Parcels.xlsx");
+  }
+
+  if (AUTH_TOKEN && CURRENT_USER) {
+    initAppShell();
+  }
+</script>
 </body>
 </html>
