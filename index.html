@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>eDelivery BTS Pro Master v15.5</title>
+  <title>eDelivery BTS Pro Master v15.6</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
@@ -17,7 +17,7 @@
 <body class="min-h-screen pb-10">
 
 <script>
-  // DEPLOYED APPS SCRIPT WEB APP URL (v15.5)
+  // DEPLOYED APPS SCRIPT WEB APP URL (v15.6)
   const API_URL = "https://script.google.com/macros/s/AKfycbydE7UScJfrjFLNXadgVdXV2BV_adBcKEwvjLS6xGd1NkQXcHda8D9Is3ycVQyk7cZL/exec";
 </script>
 
@@ -28,7 +28,7 @@
       <div class="w-11 h-11 rounded-xl bg-emerald-600 flex items-center justify-center font-black text-xl text-white">eD</div>
       <div>
         <h1 class="text-xl font-bold text-white">eDelivery BTS Pro Master</h1>
-        <p class="text-xs text-emerald-400 font-semibold">v15.5 ENTERPRISE • REAL-TIME HUB</p>
+        <p class="text-xs text-emerald-400 font-semibold">v15.6 ENTERPRISE • REAL-TIME HUB</p>
       </div>
     </div>
     <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
@@ -61,7 +61,7 @@
       <div>
         <div class="flex items-center gap-2">
           <h1 class="font-bold text-base sm:text-lg text-white">eDelivery BTS Pro Master</h1>
-          <span class="px-2 py-0.5 text-[10px] font-bold bg-teal-900/80 text-teal-300 border border-teal-500/40 rounded-md">v15.5 REAL-TIME</span>
+          <span class="px-2 py-0.5 text-[10px] font-bold bg-teal-900/80 text-teal-300 border border-teal-500/40 rounded-md">v15.6 REAL-TIME</span>
         </div>
         <p id="userHeaderInfo" class="text-xs text-slate-400"></p>
       </div>
@@ -144,9 +144,9 @@
     </div>
   </div>
 
-  <!-- LOSS PREVENTION ALERT BANNER (WITH DA NAME + DRIVER ID) -->
+  <!-- LOSS PREVENTION ALERT BANNER (DA-WISE GROUPED: DA NAME, DRIVER ID, TOTAL TIDS, TOTAL VALUE) -->
   <div id="lossAlertBanner" class="hidden glass-card border-red-500/70 bg-red-950/50 p-3.5 rounded-2xl mb-3">
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
       <div class="flex items-center gap-2">
         <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-red-600 text-white animate-pulse">
           🚨 LOSS PREVENTION WARNING
@@ -157,7 +157,7 @@
         Inspect Pending Parcels →
       </button>
     </div>
-    <div id="lossAlertCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 max-h-44 overflow-y-auto text-xs"></div>
+    <div id="lossAlertCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 max-h-48 overflow-y-auto text-xs"></div>
   </div>
 
   <!-- NAVIGATION TABS -->
@@ -677,6 +677,13 @@
     });
   }
 
+  function filterByDriverInParcels(driverKey) {
+    switchTab("parcelsTab");
+    document.getElementById("parcelStatusFilter").value = "PENDING";
+    document.getElementById("parcelSearchInput").value = driverKey;
+    renderAllViews();
+  }
+
   function renderAllViews() {
     const parcels = getFilteredParcels();
 
@@ -718,31 +725,57 @@
     document.getElementById("kpiPending").textContent = pending.toLocaleString("en-IN");
     document.getElementById("kpiPendingVal").textContent = `Risk: ₹${pendingVal.toLocaleString("en-IN")}`;
 
-    // LOSS PREVENTION ALERT CARDS (DA NAME + DRIVER ID BOTH SHOWN CLEARLY)
-    const riskParcels = parcels
-      .filter(p => p.btsStatus === "Pending" && Number(p.amount) >= 1)
-      .sort((a, b) => Number(b.amount) - Number(a.amount));
+    // DA-WISE GROUPED LOSS PREVENTION CARDS (DA NAME, DRIVER ID, TOTAL TIDS, TOTAL VALUE)
+    const riskParcels = parcels.filter(p => p.btsStatus === "Pending" && Number(p.amount) >= 1);
+    const daRiskMap = {};
+    riskParcels.forEach(p => {
+      const dId = p.associateId || "N/A";
+      const dName = p.associateName || "Unassigned";
+      const key = `${dId}__${dName}`;
+      if (!daRiskMap[key]) {
+        daRiskMap[key] = {
+          daName: dName,
+          driverId: dId,
+          totalTids: 0,
+          totalValue: 0
+        };
+      }
+      daRiskMap[key].totalTids++;
+      daRiskMap[key].totalValue += Number(p.amount || 0);
+    });
+
+    const groupedDaAlerts = Object.values(daRiskMap).sort((a, b) => b.totalValue - a.totalValue);
 
     const banner = document.getElementById("lossAlertBanner");
     if (CURRENT_USER.role !== "DA" && riskParcels.length > 0) {
       banner.classList.remove("hidden");
       document.getElementById("lossAlertSummaryText").textContent =
         `${riskParcels.length} Parcels (≥ ₹1) Pending BTS • Total Financial Exposure: ₹${pendingVal.toLocaleString("en-IN")}`;
-      document.getElementById("lossAlertCards").innerHTML = riskParcels.slice(0, 12).map(p => `
-        <div class="p-2.5 rounded-xl bg-slate-950/90 border border-red-500/70 space-y-0.5">
-          <div class="flex justify-between items-center mb-1">
-            <span class="font-mono font-bold text-white">${p.trackingId}</span>
-            <span class="px-2 py-0.5 rounded bg-red-600 text-white font-black text-[10px]">₹${Number(p.amount).toLocaleString("en-IN")}</span>
+      document.getElementById("lossAlertCards").innerHTML = groupedDaAlerts.map(item => {
+        const formattedVal = `₹${item.totalValue.toLocaleString("en-IN")}`;
+        const searchKey = (item.driverId && item.driverId !== "N/A" ? item.driverId : item.daName).replace(/'/g, "");
+        return `
+          <div onclick="filterByDriverInParcels('${searchKey}')"
+            class="p-3 rounded-xl bg-slate-950/95 border border-red-500/70 hover:border-red-400 cursor-pointer transition space-y-1">
+            <div class="flex justify-between items-center gap-2">
+              <span class="font-bold text-white truncate">DA Name: ${item.daName}</span>
+              <span class="px-2 py-0.5 rounded bg-red-600 text-white font-black text-[11px] shrink-0">${formattedVal}</span>
+            </div>
+            <div class="text-slate-300 text-[11px] truncate">
+              Driver ID: <b class="font-mono text-white">${item.driverId}</b>
+            </div>
+            <div class="flex justify-between items-center text-[11px] pt-0.5 border-t border-slate-800/80">
+              <span class="text-slate-300">Total Tids: <b class="text-white">${item.totalTids}</b></span>
+              <span class="text-slate-300">Total Value: <b class="text-white">${formattedVal}</b></span>
+            </div>
           </div>
-          <div class="text-slate-200 truncate">DA Name: <b>${p.associateName || "Unassigned"}</b></div>
-          <div class="text-amber-300 font-mono text-[11px] truncate">Driver ID: <b>${p.associateId || "N/A"}</b></div>
-          <div class="text-slate-400 truncate">Seller: ${p.sellerName || "-"}</div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     } else {
       banner.classList.add("hidden");
     }
 
+    // DA WISE PERFORMANCE & EOD GATE-PASS TABLE
     const daMap = {};
     parcels.forEach(p => {
       const key = `${p.stationName}__${p.associateId}__${p.associateName}`;
