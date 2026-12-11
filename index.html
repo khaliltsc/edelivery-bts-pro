@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>eDelivery BTS Pro Master v15.7</title>
+  <title>eDelivery BTS Pro Master v15.8</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
@@ -17,7 +17,7 @@
 <body class="min-h-screen pb-10">
 
 <script>
-  // DEPLOYED APPS SCRIPT WEB APP URL (v15.7)
+  // DEPLOYED APPS SCRIPT WEB APP URL (v15.8)
   const API_URL = "https://script.google.com/macros/s/AKfycbydE7UScJfrjFLNXadgVdXV2BV_adBcKEwvjLS6xGd1NkQXcHda8D9Is3ycVQyk7cZL/exec";
 </script>
 
@@ -28,7 +28,7 @@
       <div class="w-11 h-11 rounded-xl bg-emerald-600 flex items-center justify-center font-black text-xl text-white">eD</div>
       <div>
         <h1 class="text-xl font-bold text-white">eDelivery BTS Pro Master</h1>
-        <p class="text-xs text-emerald-400 font-semibold">v15.7 ENTERPRISE • REAL-TIME HUB</p>
+        <p class="text-xs text-emerald-400 font-semibold">v15.8 ENTERPRISE • REAL-TIME HUB</p>
       </div>
     </div>
     <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
@@ -61,7 +61,7 @@
       <div>
         <div class="flex items-center gap-2">
           <h1 class="font-bold text-base sm:text-lg text-white">eDelivery BTS Pro Master</h1>
-          <span class="px-2 py-0.5 text-[10px] font-bold bg-teal-900/80 text-teal-300 border border-teal-500/40 rounded-md">v15.7 REAL-TIME</span>
+          <span class="px-2 py-0.5 text-[10px] font-bold bg-teal-900/80 text-teal-300 border border-teal-500/40 rounded-md">v15.8 REAL-TIME</span>
         </div>
         <p id="userHeaderInfo" class="text-xs text-slate-400"></p>
       </div>
@@ -80,20 +80,27 @@
     </div>
   </header>
 
-  <!-- ADMIN / SCANNER FILTER BAR -->
+  <!-- ADMIN / SCANNER FILTER BAR WITH CALENDAR MODAL TRIGGER -->
   <div id="filterBar" class="glass-card p-3 rounded-2xl mb-3 flex flex-wrap items-center justify-between gap-2.5">
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2.5">
       <div class="flex items-center gap-1.5">
         <span class="text-xs text-slate-400 font-semibold">Station:</span>
         <select id="stationFilter" onchange="renderAllViews()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
           <option value="ALL">All Stations (Combined)</option>
         </select>
       </div>
+
       <div class="flex items-center gap-1.5">
-        <span class="text-xs text-slate-400 font-semibold">Date Filter:</span>
-        <select id="dateFilter" onchange="renderAllViews()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-amber-500/50 text-xs font-semibold text-amber-200">
-          <option value="TODAY">Today Only</option>
-        </select>
+        <span class="text-xs text-slate-400 font-semibold">Date:</span>
+        <button type="button" onclick="openDatePickerModal()"
+          class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-amber-500/60 text-xs font-semibold text-amber-200 flex items-center gap-1.5 transition">
+          <span>📅</span>
+          <span id="activeDateBtnLabel">Today + Carry-Fwd</span>
+        </button>
+        <button type="button" onclick="selectAllDatesMode()"
+          class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-300 transition">
+          All Dates
+        </button>
       </div>
     </div>
 
@@ -411,6 +418,65 @@
 
 </div>
 
+<!-- MATERIAL CALENDAR DATE PICKER MODAL -->
+<div id="datePickerModal" class="hidden fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+  <div class="w-full max-w-xl rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl overflow-hidden grid grid-cols-1 sm:grid-cols-12">
+    <!-- Left Preview Panel -->
+    <div class="sm:col-span-5 p-5 bg-slate-950/80 border-b sm:border-b-0 sm:border-r border-slate-800 flex flex-col justify-between">
+      <div>
+        <div class="text-xs font-semibold text-slate-400 mb-3">Select date</div>
+        <div id="calSelectedWeekdayMonth" class="text-2xl font-bold text-white leading-tight">Fri, Dec</div>
+        <div id="calSelectedDayNum" class="text-4xl font-black text-amber-400 mt-0.5">11</div>
+        <div id="calSelectedModeBadge" class="mt-2 inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-500/40">
+          Today + Carry-Fwd
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-4 mt-4 border-t border-slate-800/80">
+        <button type="button" onclick="pickTodayInCalendar()" class="text-xs font-bold text-amber-300 hover:text-amber-200">
+          Today
+        </button>
+        <button type="button" onclick="pickAllDatesInCalendar()" class="text-xs font-bold text-slate-400 hover:text-white">
+          All Dates
+        </button>
+      </div>
+    </div>
+
+    <!-- Right Calendar Grid Panel -->
+    <div class="sm:col-span-7 p-4 sm:p-5 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <button type="button" id="calMonthTitleBtn" onclick="jumpToCurrentCalMonth()" class="text-sm font-bold text-white flex items-center gap-1 hover:text-amber-300">
+            <span id="calMonthYearLabel">December 2026</span>
+            <span class="text-xs text-slate-400">▾</span>
+          </button>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="changeCalMonth(-1)" class="w-8 h-8 rounded-full hover:bg-slate-800 flex items-center justify-center text-slate-300 font-bold">
+              ‹
+            </button>
+            <button type="button" onclick="changeCalMonth(1)" class="w-8 h-8 rounded-full hover:bg-slate-800 flex items-center justify-center text-slate-300 font-bold">
+              ›
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400 mb-1.5">
+          <div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div>
+        </div>
+        <div id="calDaysGrid" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-4 mt-3 border-t border-slate-800/80">
+        <button type="button" onclick="closeDatePickerModal()" class="px-4 py-2 rounded-full text-xs font-bold text-slate-300 hover:bg-slate-800">
+          Cancel
+        </button>
+        <button type="button" onclick="confirmDatePickerModal()" class="px-5 py-2 rounded-full text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">
+          OK
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- EOD GATE-PASS SLIP MODAL -->
 <div id="gatePassModal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
   <div class="glass-card max-w-md w-full p-5 rounded-2xl border border-emerald-500/50">
@@ -438,6 +504,172 @@
   let html5QrObj = null;
   let lastCamScanTime = 0;
   let isBgSyncing = false;
+
+  // CALENDAR FILTER STATE
+  let SELECTED_DATE_MODE = "TODAY"; // "TODAY" | "ALL" | "YYYY-MM-DD"
+  let tempCalMode = "TODAY";
+  let tempCalDateStr = "";
+  let calViewYear = 2026;
+  let calViewMonth = 11; // 0-indexed (11 = December)
+
+  function getTodayIsoStr() {
+    if (DASHBOARD_DATA && DASHBOARD_DATA.todayDate) return DASHBOARD_DATA.todayDate;
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  }
+
+  function updateDateFilterButtonLabel() {
+    const lbl = document.getElementById("activeDateBtnLabel");
+    if (!lbl) return;
+    if (SELECTED_DATE_MODE === "ALL") {
+      lbl.textContent = "All Dates (Historical + Today)";
+    } else if (SELECTED_DATE_MODE === "TODAY") {
+      lbl.textContent = `${getTodayIsoStr()} (Today + Carry-Fwd)`;
+    } else {
+      lbl.textContent = SELECTED_DATE_MODE;
+    }
+  }
+
+  function selectAllDatesMode() {
+    SELECTED_DATE_MODE = "ALL";
+    updateDateFilterButtonLabel();
+    renderAllViews();
+  }
+
+  function openDatePickerModal() {
+    const todayIso = getTodayIsoStr();
+    tempCalMode = SELECTED_DATE_MODE;
+    tempCalDateStr = (SELECTED_DATE_MODE !== "TODAY" && SELECTED_DATE_MODE !== "ALL") ? SELECTED_DATE_MODE : todayIso;
+
+    const parts = tempCalDateStr.split("-");
+    calViewYear = parseInt(parts[0], 10) || 2026;
+    calViewMonth = (parseInt(parts[1], 10) || 12) - 1;
+
+    renderCalendarModalUI();
+    document.getElementById("datePickerModal").classList.remove("hidden");
+  }
+
+  function closeDatePickerModal() {
+    document.getElementById("datePickerModal").classList.add("hidden");
+  }
+
+  function changeCalMonth(delta) {
+    calViewMonth += delta;
+    if (calViewMonth < 0) {
+      calViewMonth = 11;
+      calViewYear--;
+    } else if (calViewMonth > 11) {
+      calViewMonth = 0;
+      calViewYear++;
+    }
+    renderCalendarModalUI();
+  }
+
+  function jumpToCurrentCalMonth() {
+    const todayIso = getTodayIsoStr();
+    const parts = todayIso.split("-");
+    calViewYear = parseInt(parts[0], 10) || 2026;
+    calViewMonth = (parseInt(parts[1], 10) || 12) - 1;
+    renderCalendarModalUI();
+  }
+
+  function pickTodayInCalendar() {
+    const todayIso = getTodayIsoStr();
+    tempCalMode = "TODAY";
+    tempCalDateStr = todayIso;
+    const parts = todayIso.split("-");
+    calViewYear = parseInt(parts[0], 10) || 2026;
+    calViewMonth = (parseInt(parts[1], 10) || 12) - 1;
+    renderCalendarModalUI();
+  }
+
+  function pickAllDatesInCalendar() {
+    tempCalMode = "ALL";
+    renderCalendarModalUI();
+  }
+
+  function selectCalendarDay(isoDate) {
+    const todayIso = getTodayIsoStr();
+    tempCalDateStr = isoDate;
+    tempCalMode = (isoDate === todayIso) ? "TODAY" : isoDate;
+    renderCalendarModalUI();
+  }
+
+  function confirmDatePickerModal() {
+    SELECTED_DATE_MODE = tempCalMode;
+    updateDateFilterButtonLabel();
+    closeDatePickerModal();
+    renderAllViews();
+  }
+
+  function renderCalendarModalUI() {
+    const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const shortMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+    const todayIso = getTodayIsoStr();
+    const activeIso = tempCalDateStr || todayIso;
+    const dParts = activeIso.split("-");
+    const selDateObj = new Date(parseInt(dParts[0], 10), (parseInt(dParts[1], 10) || 1) - 1, parseInt(dParts[2], 10) || 1);
+
+    document.getElementById("calSelectedWeekdayMonth").textContent =
+      `${weekdays[selDateObj.getDay()]}, ${shortMonths[selDateObj.getMonth()]}`;
+    document.getElementById("calSelectedDayNum").textContent = String(selDateObj.getDate());
+
+    const badge = document.getElementById("calSelectedModeBadge");
+    if (tempCalMode === "ALL") {
+      badge.textContent = "All Dates (Historical + Today)";
+      badge.className = "mt-2 inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-950 text-sky-300 border border-sky-500/40";
+    } else if (tempCalMode === "TODAY") {
+      badge.textContent = "Today + Carry-Fwd";
+      badge.className = "mt-2 inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-500/40";
+    } else {
+      badge.textContent = `Filtered Date: ${tempCalMode}`;
+      badge.className = "mt-2 inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-950 text-amber-300 border border-amber-500/40";
+    }
+
+    document.getElementById("calMonthYearLabel").textContent = `${monthNames[calViewMonth]} ${calViewYear}`;
+
+    const availableSet = new Set(DASHBOARD_DATA.availableDates || []);
+    const firstDayIdx = new Date(calViewYear, calViewMonth, 1).getDay();
+    const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+
+    let cellsHtml = "";
+    for (let i = 0; i < firstDayIdx; i++) {
+      cellsHtml += `<div></div>`;
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const iso = `${calViewYear}-${String(calViewMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      const isSelected = (tempCalMode !== "ALL" && iso === activeIso);
+      const isToday = (iso === todayIso);
+      const hasData = availableSet.has(iso);
+
+      let cls = "w-9 h-9 mx-auto rounded-full flex flex-col items-center justify-center relative text-xs font-semibold transition cursor-pointer ";
+      if (isSelected) {
+        cls += "bg-amber-500 text-slate-950 font-black shadow-md ";
+      } else if (isToday) {
+        cls += "border border-amber-400 text-amber-300 hover:bg-slate-800 ";
+      } else if (hasData) {
+        cls += "text-white hover:bg-slate-800 ";
+      } else {
+        cls += "text-slate-500 hover:bg-slate-800/60 ";
+      }
+
+      const dot = (!isSelected && hasData)
+        ? `<span class="w-1 h-1 rounded-full bg-emerald-400 mt-0.5"></span>`
+        : "";
+
+      cellsHtml += `
+        <button type="button" onclick="selectCalendarDay('${iso}')" class="${cls}">
+          <span>${day}</span>
+          ${dot}
+        </button>
+      `;
+    }
+
+    document.getElementById("calDaysGrid").innerHTML = cellsHtml;
+  }
 
   function playScanBeep(type) {
     try {
@@ -636,22 +868,7 @@
       });
       if (prevSt && [...stFilter.options].some(o => o.value === prevSt)) stFilter.value = prevSt;
 
-      const dFilter = document.getElementById("dateFilter");
-      const prevDate = dFilter.value;
-      dFilter.innerHTML = `<option value="${res.todayDate}">${res.todayDate} (Today + Carry-Fwd)</option>`;
-      (res.availableDates || []).forEach(d => {
-        if (d !== res.todayDate) {
-          dFilter.innerHTML += `<option value="${d}">${d}</option>`;
-        }
-      });
-      dFilter.innerHTML += `<option value="ALL">All Dates (Historical + Today)</option>`;
-
-      if (prevDate && prevDate !== "TODAY" && [...dFilter.options].some(o => o.value === prevDate)) {
-        dFilter.value = prevDate;
-      } else {
-        dFilter.value = res.todayDate;
-      }
-
+      updateDateFilterButtonLabel();
       renderAllViews();
     } catch (err) {
       console.error(err);
@@ -660,17 +877,17 @@
 
   function getFilteredParcels() {
     const stVal = document.getElementById("stationFilter").value;
-    const dtVal = document.getElementById("dateFilter").value;
-    const today = DASHBOARD_DATA.todayDate || "";
-    document.getElementById("scopeLabel").textContent = `Scope: ${stVal} • Date: ${dtVal}`;
+    const today = getTodayIsoStr();
+    const activeLabel = SELECTED_DATE_MODE === "ALL" ? "ALL" : (SELECTED_DATE_MODE === "TODAY" ? today : SELECTED_DATE_MODE);
+    document.getElementById("scopeLabel").textContent = `Scope: ${stVal} • Date: ${activeLabel}`;
 
     return (DASHBOARD_DATA.parcels || []).filter(p => {
       if (stVal && stVal !== "ALL" && p.stationId !== stVal) return false;
-      if (dtVal && dtVal !== "ALL") {
-        if (dtVal === today) {
+      if (SELECTED_DATE_MODE !== "ALL") {
+        if (SELECTED_DATE_MODE === "TODAY") {
           if (p.recordDate !== today && !p.isCarryForward) return false;
         } else {
-          if (p.recordDate !== dtVal) return false;
+          if (p.recordDate !== SELECTED_DATE_MODE) return false;
         }
       }
       return true;
@@ -1060,7 +1277,7 @@ Verified By : ${CURRENT_USER.fullName}`;
       parcel.btsStatus = newStatus;
       parcel.scanTime = offlineTime;
       if (!parcel.recordDate || parcel.recordDate === "HISTORICAL_LEGACY") {
-        parcel.recordDate = DASHBOARD_DATA.todayDate;
+        parcel.recordDate = getTodayIsoStr();
       }
 
       playScanBeep("OK");
@@ -1128,7 +1345,6 @@ Verified By : ${CURRENT_USER.fullName}`;
     if (res.success) fetchDashboardData();
   }
 
-  // SMART EXCEL / CSV COLUMN AUTO-DETECTOR (HANDLES ANY HEADER NAME OR CASE)
   function pickColVal(rowObj, exactKeys, fuzzyKeywords) {
     for (let k of exactKeys) {
       if (rowObj[k] !== undefined && rowObj[k] !== null && String(rowObj[k]).trim() !== "") {
