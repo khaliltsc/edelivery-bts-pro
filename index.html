@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>eDelivery BTS Pro Master v15.8</title>
+  <title>eDelivery BTS Pro Master v15.10</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
@@ -17,7 +17,7 @@
 <body class="min-h-screen pb-10">
 
 <script>
-  // DEPLOYED APPS SCRIPT WEB APP URL (v15.8)
+  // DEPLOYED APPS SCRIPT WEB APP URL (v15.10)
   const API_URL = "https://script.google.com/macros/s/AKfycbydE7UScJfrjFLNXadgVdXV2BV_adBcKEwvjLS6xGd1NkQXcHda8D9Is3ycVQyk7cZL/exec";
 </script>
 
@@ -28,7 +28,7 @@
       <div class="w-11 h-11 rounded-xl bg-emerald-600 flex items-center justify-center font-black text-xl text-white">eD</div>
       <div>
         <h1 class="text-xl font-bold text-white">eDelivery BTS Pro Master</h1>
-        <p class="text-xs text-emerald-400 font-semibold">v15.8 ENTERPRISE • REAL-TIME HUB</p>
+        <p class="text-xs text-emerald-400 font-semibold">v15.10 ENTERPRISE • HIGH-SPEED HUB</p>
       </div>
     </div>
     <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
@@ -61,7 +61,7 @@
       <div>
         <div class="flex items-center gap-2">
           <h1 class="font-bold text-base sm:text-lg text-white">eDelivery BTS Pro Master</h1>
-          <span class="px-2 py-0.5 text-[10px] font-bold bg-teal-900/80 text-teal-300 border border-teal-500/40 rounded-md">v15.8 REAL-TIME</span>
+          <span class="px-2 py-0.5 text-[10px] font-bold bg-teal-900/80 text-teal-300 border border-teal-500/40 rounded-md">v15.10 FAST-SYNC</span>
         </div>
         <p id="userHeaderInfo" class="text-xs text-slate-400"></p>
       </div>
@@ -421,7 +421,6 @@
 <!-- MATERIAL CALENDAR DATE PICKER MODAL -->
 <div id="datePickerModal" class="hidden fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
   <div class="w-full max-w-xl rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl overflow-hidden grid grid-cols-1 sm:grid-cols-12">
-    <!-- Left Preview Panel -->
     <div class="sm:col-span-5 p-5 bg-slate-950/80 border-b sm:border-b-0 sm:border-r border-slate-800 flex flex-col justify-between">
       <div>
         <div class="text-xs font-semibold text-slate-400 mb-3">Select date</div>
@@ -441,7 +440,6 @@
       </div>
     </div>
 
-    <!-- Right Calendar Grid Panel -->
     <div class="sm:col-span-7 p-4 sm:p-5 flex flex-col justify-between">
       <div>
         <div class="flex items-center justify-between mb-3">
@@ -505,12 +503,11 @@
   let lastCamScanTime = 0;
   let isBgSyncing = false;
 
-  // CALENDAR FILTER STATE
-  let SELECTED_DATE_MODE = "TODAY"; // "TODAY" | "ALL" | "YYYY-MM-DD"
+  let SELECTED_DATE_MODE = "TODAY";
   let tempCalMode = "TODAY";
   let tempCalDateStr = "";
   let calViewYear = 2026;
-  let calViewMonth = 11; // 0-indexed (11 = December)
+  let calViewMonth = 11;
 
   function getTodayIsoStr() {
     if (DASHBOARD_DATA && DASHBOARD_DATA.todayDate) return DASHBOARD_DATA.todayDate;
@@ -732,11 +729,12 @@
   });
   window.addEventListener("offline", updateOfflineBadge);
 
+  // HIGH-SPEED BACKGROUND SYNC EVERY 3 SECONDS
   setInterval(() => {
     if (AUTH_TOKEN && navigator.onLine && !isBgSyncing && getOfflineQueue().length > 0) {
       syncOfflineScanQueue();
     }
-  }, 1500);
+  }, 3000);
 
   async function apiCall(action, extraPayload = {}) {
     const res = await fetch(API_URL, {
@@ -901,6 +899,18 @@
     renderAllViews();
   }
 
+  function getEffectiveAmount(parcel) {
+    const direct = parseCleanNumber(parcel.amount);
+    if (direct > 0) return direct;
+    const alt = parseCleanNumber(parcel.declaredValue || parcel.cod || parcel.value || parcel.price || 0);
+    return alt > 0 ? alt : 0;
+  }
+
+  function formatRupeeVal(num) {
+    const rounded = Math.round(Number(num || 0) * 100) / 100;
+    return `₹${rounded.toLocaleString("en-IN")}`;
+  }
+
   function renderAllViews() {
     const parcels = getFilteredParcels();
 
@@ -910,7 +920,7 @@
     let done = 0, photos = 0, fallback = 0, pending = 0, pendingVal = 0;
 
     parcels.forEach(p => {
-      const amt = Number(p.amount || 0);
+      const amt = getEffectiveAmount(p);
       totalVal += amt;
 
       if (p.isCarryForward) {
@@ -934,20 +944,21 @@
     const freshClearPct = freshBase ? ((done / freshBase) * 100).toFixed(1) : "0.0";
 
     document.getElementById("kpiFreshToday").textContent = freshToday.toLocaleString("en-IN");
-    document.getElementById("kpiFreshTodayVal").textContent = `Fresh Value: ₹${freshTodayVal.toLocaleString("en-IN")}`;
+    document.getElementById("kpiFreshTodayVal").textContent = `Fresh Value: ${formatRupeeVal(freshTodayVal)}`;
     document.getElementById("kpiCarryFwd").textContent = carryFwd.toLocaleString("en-IN");
-    document.getElementById("kpiCarryFwdVal").textContent = `Old Risk: ₹${carryFwdVal.toLocaleString("en-IN")}`;
+    document.getElementById("kpiCarryFwdVal").textContent = `Old Risk: ${formatRupeeVal(carryFwdVal)}`;
     document.getElementById("kpiTotal").textContent = total.toLocaleString("en-IN");
-    document.getElementById("kpiTotalVal").textContent = `Total Value: ₹${totalVal.toLocaleString("en-IN")}`;
+    document.getElementById("kpiTotalVal").textContent = `Total Value: ${formatRupeeVal(totalVal)}`;
     document.getElementById("kpiDone").textContent = done.toLocaleString("en-IN");
     document.getElementById("kpiClearPct").textContent = `${freshClearPct}% of Today Fresh`;
     document.getElementById("kpiPhotosFallback").textContent = `${photos} / ${fallback}`;
     document.getElementById("kpiPending").textContent = pending.toLocaleString("en-IN");
-    document.getElementById("kpiPendingVal").textContent = `Risk: ₹${pendingVal.toLocaleString("en-IN")}`;
+    document.getElementById("kpiPendingVal").textContent = `Risk: ${formatRupeeVal(pendingVal)}`;
 
-    const riskParcels = parcels.filter(p => p.btsStatus === "Pending" && Number(p.amount) >= 1);
+    const riskParcels = parcels.filter(p => p.btsStatus === "Pending" && getEffectiveAmount(p) >= 1);
     const daRiskMap = {};
     riskParcels.forEach(p => {
+      const amt = getEffectiveAmount(p);
       const dId = p.associateId || "N/A";
       const dName = p.associateName || "Unassigned";
       const key = `${dId}__${dName}`;
@@ -960,7 +971,7 @@
         };
       }
       daRiskMap[key].totalTids++;
-      daRiskMap[key].totalValue += Number(p.amount || 0);
+      daRiskMap[key].totalValue += amt;
     });
 
     const groupedDaAlerts = Object.values(daRiskMap).sort((a, b) => b.totalValue - a.totalValue);
@@ -969,9 +980,9 @@
     if (CURRENT_USER.role !== "DA" && riskParcels.length > 0) {
       banner.classList.remove("hidden");
       document.getElementById("lossAlertSummaryText").textContent =
-        `${riskParcels.length} Parcels (≥ ₹1) Pending BTS • Total Financial Exposure: ₹${pendingVal.toLocaleString("en-IN")}`;
+        `${riskParcels.length} Parcels (≥ ₹1) Pending BTS • Total Financial Exposure: ${formatRupeeVal(pendingVal)}`;
       document.getElementById("lossAlertCards").innerHTML = groupedDaAlerts.map(item => {
-        const formattedVal = `₹${item.totalValue.toLocaleString("en-IN")}`;
+        const formattedVal = formatRupeeVal(item.totalValue);
         const searchKey = (item.driverId && item.driverId !== "N/A" ? item.driverId : item.daName).replace(/'/g, "");
         return `
           <div onclick="filterByDriverInParcels('${searchKey}')"
@@ -996,6 +1007,7 @@
 
     const daMap = {};
     parcels.forEach(p => {
+      const amt = getEffectiveAmount(p);
       const key = `${p.stationName}__${p.associateId}__${p.associateName}`;
       if (!daMap[key]) {
         daMap[key] = {
@@ -1013,7 +1025,7 @@
       daMap[key].assigned++;
       if (p.btsStatus === "Pending") {
         daMap[key].pending++;
-        daMap[key].pendingVal += Number(p.amount || 0);
+        daMap[key].pendingVal += amt;
       } else {
         daMap[key].done++;
         if (p.btsStatus === "Photo Proof Logged") daMap[key].photo++;
@@ -1028,7 +1040,7 @@
     document.getElementById("daReportBody").innerHTML = daRows.map(d => {
       const isCleared = d.pending === 0;
       const riskBadge = d.pendingVal >= 1
-        ? `<span class="px-2 py-0.5 rounded bg-red-600 text-white font-bold text-[10px]">₹${d.pendingVal.toLocaleString("en-IN")}</span>`
+        ? `<span class="px-2 py-0.5 rounded bg-red-600 text-white font-bold text-[10px]">${formatRupeeVal(d.pendingVal)}</span>`
         : `<span class="text-slate-400">₹0</span>`;
       const gatePassHtml = isCleared
         ? `<button onclick='openGatePassModal(${JSON.stringify(d).replace(/'/g, "&apos;")})' class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px]">✅ EOD CLEARED (Slip)</button>`
@@ -1060,6 +1072,7 @@
     const pendingList = [];
 
     parcels.forEach(p => {
+      const amt = getEffectiveAmount(p);
       const st = p.stationName || "Station";
       const sup = p.supervisor || "Unassigned";
       if (!stSummary[st]) stSummary[st] = { picked: 0, done: 0, pending: 0, val: 0 };
@@ -1070,10 +1083,10 @@
 
       if (p.btsStatus === "Pending") {
         stSummary[st].pending++;
-        stSummary[st].val += Number(p.amount || 0);
+        stSummary[st].val += amt;
         supSummary[sup].pending++;
-        supSummary[sup].val += Number(p.amount || 0);
-        pendingList.push(p);
+        supSummary[sup].val += amt;
+        pendingList.push({ ...p, _effAmt: amt });
       } else {
         stSummary[st].done++;
         supSummary[sup].done++;
@@ -1083,24 +1096,24 @@
     const nowTime = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
     let txt = `📦 *eDelivery BTS & EOD Summary Report*\n🕒 ${nowTime}\n`;
     txt += `Today Fresh: *${freshToday}* | Yesterday CF: *${carryFwd}* | Grand Total: *${total}*\n`;
-    txt += `✅ BTS Done: *${done}* (*${freshClearPct}%* of Fresh) | ⏳ Pending: *${pending}* | 💰 Pending Value: *₹${pendingVal.toLocaleString("en-IN")}*\n`;
+    txt += `✅ BTS Done: *${done}* (*${freshClearPct}%* of Fresh) | ⏳ Pending: *${pending}* | 💰 Pending Value: *${formatRupeeVal(pendingVal)}*\n`;
     txt += `------------------------------------\n`;
 
     txt += `🏢 *STATION-WISE SUMMARY:*\n`;
     Object.entries(stSummary).forEach(([st, s]) => {
-      txt += `• ${st}: Total ${s.picked} | Done ${s.done} | Pend *${s.pending}* (₹${s.val.toLocaleString("en-IN")})\n`;
+      txt += `• ${st}: Total ${s.picked} | Done ${s.done} | Pend *${s.pending}* (${formatRupeeVal(s.val)})\n`;
     });
 
     txt += `\n👨‍💼 *SUPERVISOR-WISE SUMMARY:*\n`;
     Object.entries(supSummary).forEach(([sup, s]) => {
-      txt += `• ${sup}: Total ${s.picked} | Done ${s.done} | Pend *${s.pending}* (₹${s.val.toLocaleString("en-IN")})\n`;
+      txt += `• ${sup}: Total ${s.picked} | Done ${s.done} | Pend *${s.pending}* (${formatRupeeVal(s.val)})\n`;
     });
 
     if (pendingList.length > 0) {
-      pendingList.sort((a, b) => Number(b.amount) - Number(a.amount));
+      pendingList.sort((a, b) => Number(b._effAmt) - Number(a._effAmt));
       txt += `\n🚨 *PENDING PARCELS (Tracking ID | Seller | ₹ | DA Name & ID):*\n`;
       pendingList.slice(0, 40).forEach((p, i) => {
-        txt += `${i + 1}. ${p.trackingId} | ${p.sellerName || "N/A"} | ₹${Number(p.amount).toLocaleString("en-IN")} | ${p.associateName} (${p.associateId})\n`;
+        txt += `${i + 1}. ${p.trackingId} | ${p.sellerName || "N/A"} | ${formatRupeeVal(p._effAmt)} | ${p.associateName} (${p.associateId})\n`;
       });
       if (pendingList.length > 40) {
         txt += `...and ${pendingList.length - 40} more pending parcels.\n`;
@@ -1166,10 +1179,11 @@ Verified By : ${CURRENT_USER.fullName}`;
     });
 
     document.getElementById("parcelsTableBody").innerHTML = filtered.slice(0, 200).map(p => {
+      const amt = getEffectiveAmount(p);
       const batchTag = p.isCarryForward
         ? `<span class="px-2 py-0.5 rounded bg-purple-600 text-white text-[10px] font-bold mr-1">YESTERDAY CF</span>`
         : `<span class="px-2 py-0.5 rounded bg-cyan-800 text-cyan-200 text-[10px] font-bold mr-1">TODAY FRESH</span>`;
-      const riskTag = (p.btsStatus === "Pending" && Number(p.amount) >= 1)
+      const riskTag = (p.btsStatus === "Pending" && amt >= 1)
         ? `<span class="px-2 py-0.5 rounded bg-red-600 text-white text-[10px] font-bold">₹1+ LOSS RISK</span>`
         : "";
       return `
@@ -1178,7 +1192,7 @@ Verified By : ${CURRENT_USER.fullName}`;
           <td class="py-2 px-2 font-semibold text-slate-200">${p.associateName}</td>
           <td class="py-2 px-2 font-mono text-amber-300">${p.associateId}</td>
           <td class="py-2 px-2 text-slate-400">${p.sellerName || "-"}</td>
-          <td class="py-2 px-2 text-right font-bold">₹${Number(p.amount).toLocaleString("en-IN")}</td>
+          <td class="py-2 px-2 text-right font-bold">${formatRupeeVal(amt)}</td>
           <td class="py-2 px-2">${batchTag}${riskTag}</td>
           <td class="py-2 px-2 font-bold ${p.btsStatus === 'Pending' ? 'text-red-400' : 'text-emerald-400'}">${p.btsStatus}</td>
         </tr>
@@ -1188,21 +1202,24 @@ Verified By : ${CURRENT_USER.fullName}`;
     const pendingForDa = parcels.filter(p => p.btsStatus === "Pending");
     document.getElementById("daPendingQuickList").innerHTML = pendingForDa.length === 0
       ? `<p class="text-xs text-slate-500">No pending parcels assigned.</p>`
-      : pendingForDa.map(p => `
-        <div onclick="fillDaForm('${p.trackingId}', '${(p.sellerName || '').replace(/'/g, '')}', '${p.amount}', '${(p.address || '').replace(/'/g, '')}')"
-          class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-emerald-500 cursor-pointer flex justify-between items-center text-xs">
-          <div>
-            <div class="font-mono font-bold text-white">${p.trackingId}</div>
-            <div class="text-slate-400">${p.sellerName || "Seller"}</div>
+      : pendingForDa.map(p => {
+        const amt = getEffectiveAmount(p);
+        return `
+          <div onclick="fillDaForm('${p.trackingId}', '${(p.sellerName || '').replace(/'/g, '')}', '${amt}', '${(p.address || '').replace(/'/g, '')}')"
+            class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-emerald-500 cursor-pointer flex justify-between items-center text-xs">
+            <div>
+              <div class="font-mono font-bold text-white">${p.trackingId}</div>
+              <div class="text-slate-400">${p.sellerName || "Seller"}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-red-600 text-white font-bold">${formatRupeeVal(amt)}</span>
           </div>
-          <span class="px-2 py-0.5 rounded bg-red-600 text-white font-bold">₹${p.amount}</span>
-        </div>
-      `).join("");
+        `;
+      }).join("");
 
     document.getElementById("photoLogsGrid").innerHTML = (DASHBOARD_DATA.photoLogs || []).slice(0, 30).map(ph => `
       <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
         <div class="font-mono font-bold text-emerald-400">${ph.trackingId}</div>
-        <div class="text-slate-300">DA: ${ph.associateName} (${ph.associateId}) • ₹${ph.amount}</div>
+        <div class="text-slate-300">DA: ${ph.associateName} (${ph.associateId}) • ${formatRupeeVal(ph.amount)}</div>
         <a href="${ph.url}" target="_blank" class="inline-block mt-1.5 text-sky-400 underline font-semibold">View Drive Proof →</a>
       </div>
     `).join("");
@@ -1309,7 +1326,7 @@ Verified By : ${CURRENT_USER.fullName}`;
     const q = getOfflineQueue();
     if (!q.length || !navigator.onLine || isBgSyncing) return;
     isBgSyncing = true;
-    const batch = q.slice(0, 25);
+    const batch = q.slice(0, 200);
     try {
       const res = await apiCall("syncOfflineScans", { scans: batch });
       if (res.success) {
@@ -1387,7 +1404,7 @@ Verified By : ${CURRENT_USER.fullName}`;
     const confirmBox = document.getElementById("mpdConfirmBox");
     confirmBox.classList.add("hidden");
     btn.disabled = true;
-    btn.textContent = "⏳ Uploading File...";
+    btn.textContent = "⏳ Reading & Uploading...";
 
     const reader = new FileReader();
     reader.onload = async (evt) => {
@@ -1402,7 +1419,11 @@ Verified By : ${CURRENT_USER.fullName}`;
           const assocId = pickColVal(r, ["AssociateID", "Associate ID", "DA ID", "Driver ID", "FE ID"], ["associateid", "daid", "driverid", "riderid", "empid"]);
           const seller = pickColVal(r, ["SellerName", "Seller Name", "Seller", "Shipper"], ["seller", "shipper", "client", "merchant"]);
           const addr = pickColVal(r, ["Address", "Seller Address", "Pickup Address"], ["address", "location", "area"]);
-          const rawAmt = pickColVal(r, ["Amount", "COD", "Declared Value", "Parcel Value", "Invoice Value", "Product Value", "Value", "Price", "Order Value"], ["amount", "cod", "declared", "value", "price", "collectible", "inr", "mrp"]);
+          const rawAmt = pickColVal(
+            r,
+            ["Amount", "COD", "Declared Value", "Parcel Value", "Invoice Value", "Product Value", "Value", "Price", "Order Value"],
+            ["amount", "cod", "declared", "value", "price", "collectible", "inr", "mrp", "total", "amt"]
+          );
           const amt = parseCleanNumber(rawAmt);
           totalBatchValue += amt;
 
@@ -1413,29 +1434,48 @@ Verified By : ${CURRENT_USER.fullName}`;
             sellerName: seller,
             address: addr,
             amount: amt,
+            declaredValue: amt,
+            value: amt,
             pickupStatus: pickColVal(r, ["PickupStatus", "Pickup Status", "Status"], ["pickup"]) || "Pickup Done"
           };
         });
 
-        const res = await apiCall("uploadMPD", { records, targetStationId });
-        if (res.success) {
-          playScanBeep("OK");
-          confirmBox.innerHTML = `
-            <div class="font-black text-emerald-300 text-sm">✅ FILE UPLOAD CONFIRMED!</div>
-            <div>📄 File: <b>${file.name}</b></div>
-            <div>📦 Total New Parcels Added: <b>${res.added}</b></div>
-            <div>💰 Total Manifest Value Detected: <b>₹${totalBatchValue.toLocaleString("en-IN")}</b></div>
-            <div>🔁 Duplicates Skipped: <b>${res.duplicatesSkipped}</b></div>
-            <div>📅 Date: <b>${res.uploadDate}</b> • 🕒 Time: <b>${res.timestamp}</b></div>
-          `;
-          confirmBox.classList.remove("hidden");
-          fileInput.value = "";
-          alert(`✅ Upload Successful!\nNew Parcels Added: ${res.added}\nTotal Value: ₹${totalBatchValue.toLocaleString("en-IN")}\nDuplicates Skipped: ${res.duplicatesSkipped}`);
-          await fetchDashboardData();
-        } else {
-          playScanBeep("ERR");
-          alert("❌ Upload Failed: " + res.error);
+        // FAST CHUNKED UPLOAD (2,000 ROWS PER BATCH) SO GOOGLE SHEETS DOES NOT LAG OR TIME OUT
+        const chunkSize = 2000;
+        let totalAdded = 0;
+        let totalDupes = 0;
+        let lastRes = null;
+
+        for (let i = 0; i < records.length; i += chunkSize) {
+          const chunk = records.slice(i, i + chunkSize);
+          const chunkNum = Math.floor(i / chunkSize) + 1;
+          const totalChunks = Math.ceil(records.length / chunkSize);
+          btn.textContent = `⏳ Uploading Batch ${chunkNum}/${totalChunks}...`;
+
+          const res = await apiCall("uploadMPD", { records: chunk, targetStationId });
+          if (!res.success) {
+            playScanBeep("ERR");
+            alert("❌ Upload Failed: " + res.error);
+            return;
+          }
+          totalAdded += Number(res.added || 0);
+          totalDupes += Number(res.duplicatesSkipped || 0);
+          lastRes = res;
         }
+
+        playScanBeep("OK");
+        confirmBox.innerHTML = `
+          <div class="font-black text-emerald-300 text-sm">✅ FILE UPLOAD CONFIRMED!</div>
+          <div>📄 File: <b>${file.name}</b></div>
+          <div>📦 Total New Parcels Added: <b>${totalAdded}</b></div>
+          <div>💰 Total Manifest Value Detected: <b>${formatRupeeVal(totalBatchValue)}</b></div>
+          <div>🔁 Duplicates Skipped: <b>${totalDupes}</b></div>
+          <div>📅 Date: <b>${(lastRes && lastRes.uploadDate) || getTodayIsoStr()}</b> • 🕒 Time: <b>${(lastRes && lastRes.timestamp) || new Date().toLocaleTimeString("en-IN")}</b></div>
+        `;
+        confirmBox.classList.remove("hidden");
+        fileInput.value = "";
+        alert(`✅ Upload Successful!\nNew Parcels Added: ${totalAdded}\nTotal Value: ${formatRupeeVal(totalBatchValue)}\nDuplicates Skipped: ${totalDupes}`);
+        await fetchDashboardData();
       } catch (err) {
         alert("File parse error: " + err.message);
       } finally {
