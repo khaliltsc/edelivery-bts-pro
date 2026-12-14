@@ -228,7 +228,7 @@
           <div>
             <div class="brand-title">
               <span>eDelivery BTS Pro Master</span>
-              <span class="badge">v15.32 FAST</span>
+              <span class="badge">v15.33 SMART</span>
             </div>
             <div id="userMetaText" class="sub">Loading user...</div>
           </div>
@@ -372,7 +372,7 @@
     </div>
   </div>
 
-  <!-- Admin Modal (Role-Locked: Add Station for Top Admin only, Add User for Station/Top Admin) -->
+  <!-- Admin Modal -->
   <div id="adminModal" class="modal-backdrop hidden" onclick="closeAdminModal()">
     <div class="modal-box" onclick="event.stopPropagation()">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -384,7 +384,6 @@
         <button id="tabBtnStation" type="button" onclick="switchAdminTab('station')">+ Add Station</button>
       </div>
 
-      <!-- Add User Form -->
       <div id="adminUserForm">
         <div class="form-field">
           <label>Full Name</label>
@@ -413,7 +412,6 @@
         <button class="btn-green" style="width:100%;margin-top:4px;" type="button" onclick="submitNewUser()">Create User</button>
       </div>
 
-      <!-- Add Station Form (MasterAdmin / SuperAdmin only) -->
       <div id="adminStationForm" class="hidden">
         <div class="form-field">
           <label>Station Name</label>
@@ -604,7 +602,6 @@
       );
     }
 
-    /* Square Calendar Logic */
     function toggleCalendarPopup(e) {
       if (e) e.stopPropagation();
       const pop = document.getElementById("calendarPopup");
@@ -705,7 +702,6 @@
       }
     }
 
-    /* Role-Locked Admin Modal */
     function openAdminModal() {
       const topAdmin = isTopAdminUser_();
       const tabStationBtn = document.getElementById("tabBtnStation");
@@ -713,7 +709,6 @@
         tabStationBtn.classList.toggle("hidden", !topAdmin);
       }
 
-      // Role dropdown options based on logged-in admin level
       const roleSel = document.getElementById("nuRole");
       if (topAdmin) {
         roleSel.innerHTML =
@@ -730,7 +725,6 @@
           "<option value=\"SubAdmin\">SubAdmin</option>";
       }
 
-      // Station dropdown locked for Station Admin
       const stSel = document.getElementById("nuStationId");
       if (topAdmin) {
         stSel.disabled = false;
@@ -819,7 +813,6 @@
       await refreshDashboardData(true);
     }
 
-    /* Scanner & Sync */
     function focusScanner() {
       const inp = document.getElementById("manualBarcodeInput");
       if (inp) {
@@ -916,7 +909,6 @@
       }
     }
 
-    /* Upload MPD */
     function handleMpdFileSelect(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
@@ -990,7 +982,6 @@
       await refreshDashboardData(true);
     }
 
-    /* Manual Archive */
     async function triggerManualArchive() {
       const btn = document.getElementById("btnManualArchive");
       const orig = btn ? btn.textContent : "";
@@ -1011,7 +1002,6 @@
       }
     }
 
-    /* Excel Download */
     function downloadExcelReport() {
       const filtered = getFilteredParcels_();
       if (!filtered.length) {
@@ -1103,7 +1093,6 @@
       });
     }
 
-    /* Dashboard Sync & Render */
     async function refreshDashboardData(forceNetwork) {
       setSyncStatusText_("Syncing...", false);
       const reqDate = selectedDateIso || "";
