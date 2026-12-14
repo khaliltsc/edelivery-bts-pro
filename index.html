@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>eDelivery BTS Pro Master v15.11</title>
+  <title>eDelivery BTS Pro Master v15.12</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
@@ -17,7 +17,7 @@
 <body class="min-h-screen pb-10">
 
 <script>
-  // DEPLOYED APPS SCRIPT WEB APP URL (v15.11)
+  // DEPLOYED APPS SCRIPT WEB APP URL (v15.12)
   const API_URL = "https://script.google.com/macros/s/AKfycbydE7UScJfrjFLNXadgVdXV2BV_adBcKEwvjLS6xGd1NkQXcHda8D9Is3ycVQyk7cZL/exec";
 </script>
 
@@ -28,7 +28,7 @@
       <div class="w-11 h-11 rounded-xl bg-emerald-600 flex items-center justify-center font-black text-xl text-white">eD</div>
       <div>
         <h1 class="text-xl font-bold text-white">eDelivery BTS Pro Master</h1>
-        <p class="text-xs text-emerald-400 font-semibold">v15.11 ENTERPRISE • CLEAN-MATCH HUB</p>
+        <p class="text-xs text-emerald-400 font-semibold">v15.12 ENTERPRISE • CLEAN-MATCH HUB</p>
       </div>
     </div>
     <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
@@ -61,7 +61,7 @@
       <div>
         <div class="flex items-center gap-2">
           <h1 class="font-bold text-base sm:text-lg text-white">eDelivery BTS Pro Master</h1>
-          <span class="px-2 py-0.5 text-[10px] font-bold bg-teal-900/80 text-teal-300 border border-teal-500/40 rounded-md">v15.11 CLEAN-MATCH</span>
+          <span class="px-2 py-0.5 text-[10px] font-bold bg-teal-900/80 text-teal-300 border border-teal-500/40 rounded-md">v15.12 CLEAN-MATCH</span>
         </div>
         <p id="userHeaderInfo" class="text-xs text-slate-400"></p>
       </div>
@@ -424,8 +424,8 @@
     <div class="sm:col-span-5 p-5 bg-slate-950/80 border-b sm:border-b-0 sm:border-r border-slate-800 flex flex-col justify-between">
       <div>
         <div class="text-xs font-semibold text-slate-400 mb-3">Select date</div>
-        <div id="calSelectedWeekdayMonth" class="text-2xl font-bold text-white leading-tight">Sat, Dec</div>
-        <div id="calSelectedDayNum" class="text-4xl font-black text-amber-400 mt-0.5">12</div>
+        <div id="calSelectedWeekdayMonth" class="text-2xl font-bold text-white leading-tight">Mon, Dec</div>
+        <div id="calSelectedDayNum" class="text-4xl font-black text-amber-400 mt-0.5">14</div>
         <div id="calSelectedModeBadge" class="mt-2 inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-500/40">
           Today + Carry-Fwd
         </div>
@@ -746,6 +746,7 @@
   async function apiCall(action, extraPayload = {}) {
     const res = await fetch(API_URL, {
       method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ action, token: AUTH_TOKEN, ...extraPayload })
     });
     const data = await res.json();
@@ -780,7 +781,7 @@
         initAppShell();
       }
     } catch (err) {
-      errBox.textContent = "Network error: " + err.message;
+      errBox.textContent = "Network/CORS error: " + err.message;
       errBox.classList.remove("hidden");
     } finally {
       btn.disabled = false;
@@ -1032,7 +1033,6 @@
       banner.classList.add("hidden");
     }
 
-    // MERGED DA GROUPING (CLEAN STATION NAME + NORMALIZED DRIVER ID)
     const daMap = {};
     parcels.forEach(p => {
       const amt = getEffectiveAmount(p);
