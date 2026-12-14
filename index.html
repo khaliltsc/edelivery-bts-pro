@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -16,6 +17,7 @@
       --blue: #0284c7;
       --amber: #f59e0b;
       --red: #ef4444;
+      --purple: #8b5cf6;
     }
     * { box-sizing: border-box; }
     body {
@@ -25,7 +27,7 @@
       color: var(--text);
       padding: 16px;
     }
-    .container { max-width: 1400px; margin: 0 auto; }
+    .container { max-width: 1440px; margin: 0 auto; }
     .topbar {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 12px; background: var(--card); border: 1px solid var(--border);
@@ -56,7 +58,7 @@
     }
     button {
       border: 1px solid var(--border); background: var(--card-2); color: var(--text);
-      border-radius: 9px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+      border-radius: 10px; padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
     }
     button:hover { filter: brightness(1.08); }
     .btn-primary { background: var(--blue); border-color: #0ea5e9; color: #fff; }
@@ -65,7 +67,7 @@
       background: #451a03; border-color: #d97706; color: #fde68a; font-weight: 700;
     }
     .kpi-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
       gap: 12px; margin-bottom: 14px;
     }
     .kpi {
@@ -110,13 +112,13 @@
           <div>
             <div style="display:flex;align-items:center;gap:8px;">
               <strong>eDelivery BTS Pro Master</strong>
-              <span class="badge">v15.22 LIVE</span>
+              <span class="badge">v15.22 CLEAN-MATCH</span>
             </div>
             <div id="userMetaText" class="sub">Loading user...</div>
           </div>
         </div>
         <div class="control-group">
-          <span id="bgSyncStatusText" class="badge">Ready</span>
+          <span id="bgSyncStatusText" class="badge">● Online</span>
           <button onclick="handleLogout()">Logout</button>
         </div>
       </div>
@@ -147,7 +149,7 @@
         <div class="kpi">
           <div class="kpi-title" style="color:#c084fc;">Yesterday Carry-Fwd</div>
           <div id="kpiCarryFwd" class="kpi-val" style="color:#c084fc;">0</div>
-          <div class="kpi-sub">Pending Carry-Forward</div>
+          <div class="kpi-sub">Old Risk: ₹0</div>
         </div>
         <div class="kpi">
           <div class="kpi-title">Grand Total Active</div>
@@ -157,19 +159,19 @@
         <div class="kpi">
           <div class="kpi-title" style="color:#34d399;">BTS Verified</div>
           <div id="kpiBtsDone" class="kpi-val" style="color:#34d399;">0</div>
-          <div id="kpiBtsRate" class="kpi-sub">0% Verified</div>
+          <div id="kpiBtsRate" class="kpi-sub">0.0% of Today Fresh</div>
         </div>
         <div class="kpi">
-          <div class="kpi-title" style="color:#f87171;">Pending BTS</div>
+          <div class="kpi-title" style="color:#f87171;">Pending BTS (₹1+)</div>
           <div id="kpiPending" class="kpi-val" style="color:#f87171;">0</div>
-          <div id="kpiPendingRisk" class="kpi-sub">Risk Value: ₹0</div>
+          <div id="kpiPendingRisk" class="kpi-sub">Risk: ₹0</div>
         </div>
       </div>
 
       <div class="toolbar">
-        <button class="btn-green" onclick="focusScanner()">⚡ Live Scanner (PC & Mobile)</button>
+        <button class="btn-green" onclick="focusScanner()">⚡ Live Scanner (Instant PC & Mobile)</button>
         <button id="btnManualArchive" class="btn-archive" type="button" onclick="triggerManualArchive()">📦 Archive (&gt;10k)</button>
-        <label class="btn-primary" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0;">
+        <label class="btn-primary" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:600;">
           📤 Upload MPD JSON/CSV
           <input id="mpdFileInput" type="file" accept=".json,.csv" class="hidden" onchange="handleMpdFileSelect(event)" />
         </label>
@@ -418,7 +420,7 @@
       if (isSyncingQueue) return;
       const queue = loadScanQueue_();
       if (!queue.length) {
-        setSyncStatusText_("All scans synced", false);
+        setSyncStatusText_("● Online • Synced", false);
         if (forceFullRefreshAfter) await refreshDashboardData(true);
         return;
       }
@@ -434,7 +436,7 @@
         const remaining = loadScanQueue_().slice(batch.length);
         saveScanQueue_(remaining);
         if (remaining.length === 0) {
-          setSyncStatusText_("All scans synced", false);
+          setSyncStatusText_("● Online • Synced", false);
         } else {
           setSyncStatusText_("Synced " + (res.updated || 0) + " • " + remaining.length + " left", false);
           scheduleQueueSync_();
@@ -579,7 +581,7 @@
 
       renderDashboard();
       const qLen = loadScanQueue_().length;
-      setSyncStatusText_(qLen > 0 ? "Synced (" + qLen + " queued)" : "All scans synced", false);
+      setSyncStatusText_(qLen > 0 ? "● Online (" + qLen + " queued)" : "● Online", false);
       return res;
     }
 
@@ -622,9 +624,9 @@
       document.getElementById("kpiTotalValue").textContent = "Total Value: ₹" + totalVal.toLocaleString("en-IN");
       document.getElementById("kpiBtsDone").textContent = doneCount.toLocaleString("en-IN");
       const rate = filtered.length > 0 ? ((doneCount / filtered.length) * 100).toFixed(1) : "0.0";
-      document.getElementById("kpiBtsRate").textContent = rate + "% Verified";
+      document.getElementById("kpiBtsRate").textContent = rate + "% of Today Fresh";
       document.getElementById("kpiPending").textContent = pendingCount.toLocaleString("en-IN");
-      document.getElementById("kpiPendingRisk").textContent = "Risk Value: ₹" + pendingVal.toLocaleString("en-IN");
+      document.getElementById("kpiPendingRisk").textContent = "Risk: ₹" + pendingVal.toLocaleString("en-IN");
 
       const tbody = document.getElementById("parcelsTableBody");
       const rowsToShow = filtered.slice(0, 200);
@@ -654,9 +656,9 @@
       const accent = type === "error" ? "#dc2626" : "#16a34a";
       const box = document.createElement("div");
       box.id = "edStatusPopup";
-      box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;";
+      box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;";
       box.innerHTML =
-        "<div style=\"background:#fff;color:#111827;max-width:440px;width:100%;border-radius:12px;padding:20px;border-top:5px solid " + accent + ";\">" +
+        "<div style=\"background:#0e1b2e;color:#f8fafc;border:1px solid #1e3352;max-width:440px;width:100%;border-radius:12px;padding:20px;border-top:5px solid " + accent + ";\">" +
           "<h3 style=\"margin:0 0 10px;font-size:18px;color:" + accent + ";\">" + title + "</h3>" +
           "<pre style=\"margin:0 0 16px;white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.5;\">" + message + "</pre>" +
           "<div style=\"text-align:right;\">" +
@@ -687,3 +689,5 @@
   </script>
 </body>
 </html>
+
+
