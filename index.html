@@ -16,7 +16,6 @@
       --blue: #0284c7;
       --amber: #f59e0b;
       --red: #ef4444;
-      --purple: #8b5cf6;
     }
     * { box-sizing: border-box; }
     body {
@@ -245,38 +244,51 @@
         action: action,
         token: authToken || localStorage.getItem(TOKEN_STORAGE_KEY) || ""
       });
-      const resp = await fetch(WEB_APP_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(body)
-      });
-      const json = await resp.json();
-      if (json && json.unauthorized) {
-        handleLogout();
+      try {
+        const resp = await fetch(WEB_APP_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(body)
+        });
+        const text = await resp.text();
+        let json;
+        try {
+          json = JSON.parse(text);
+        } catch (parseErr) {
+          return {
+            success: false,
+            error: "Invalid JSON response from Apps Script. Check deployment access ('Anyone') & new version."
+          };
+        }
+        if (json && json.unauthorized) {
+          handleLogout();
+        }
+        return json;
+      } catch (netErr) {
+        return {
+          success: false,
+          error: "Network error (Failed to fetch): Verify Web App URL, 'Anyone' access, and internet."
+        };
       }
-      return json;
     }
 
     async function handleLogin() {
       const u = document.getElementById("loginUsername").value.trim();
       const p = document.getElementById("loginPassword").value.trim();
       const errEl = document.getElementById("loginError");
-      errEl.textContent = "";
-      try {
-        const res = await apiCall("login", { username: u, password: p });
-        if (!res || !res.success) {
-          errEl.textContent = (res && res.error) || "Login failed.";
-          return;
-        }
-        authToken = res.token;
-        currentUser = res.user;
-        localStorage.setItem(TOKEN_STORAGE_KEY, authToken);
-        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
-        showDashboardScreen();
-        await refreshDashboardData(true);
-      } catch (err) {
-        errEl.textContent = err && err.message ? err.message : String(err);
+      errEl.textContent = "Logging in...";
+      const res = await apiCall("login", { username: u, password: p });
+      if (!res || !res.success) {
+        errEl.textContent = (res && res.error) || "Login failed.";
+        return;
       }
+      errEl.textContent = "";
+      authToken = res.token;
+      currentUser = res.user;
+      localStorage.setItem(TOKEN_STORAGE_KEY, authToken);
+      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
+      showDashboardScreen();
+      await refreshDashboardData(true);
     }
 
     function handleLogout() {
@@ -485,31 +497,27 @@
         return;
       }
       setSyncStatusText_("Uploading " + records.length + "...", false);
-      try {
-        const res = await apiCall("uploadMPD", {
-          targetStationId: targetStationId || getActiveStationId_(),
-          records: records
-        });
-        if (!res || !res.success) {
-          showPopup("Upload Failed", (res && res.error) || "Upload failed.", "error");
-          return;
-        }
-        let archiveNote = "";
-        if (res.autoArchive && Number(res.autoArchive.archivedCount || 0) > 0) {
-          archiveNote = "\nAuto-Archived (>10k): " + res.autoArchive.archivedCount + " rows -> " + res.autoArchive.archiveTab;
-        }
-        showPopup(
-          "Upload Confirmed",
-          "Fresh Entries Added: " + Number(res.added || 0) +
-          "\nDuplicate Entries Skipped: " + Number(res.duplicatesSkipped || 0) +
-          "\nUpload Date: " + (res.uploadDate || "") +
-          archiveNote,
-          "success"
-        );
-        await refreshDashboardData(true);
-      } catch (err) {
-        showPopup("Upload Error", err && err.message ? err.message : String(err), "error");
+      const res = await apiCall("uploadMPD", {
+        targetStationId: targetStationId || getActiveStationId_(),
+        records: records
+      });
+      if (!res || !res.success) {
+        showPopup("Upload Failed", (res && res.error) || "Upload failed.", "error");
+        return;
       }
+      let archiveNote = "";
+      if (res.autoArchive && Number(res.autoArchive.archivedCount || 0) > 0) {
+        archiveNote = "\nAuto-Archived (>10k): " + res.autoArchive.archivedCount + " rows -> " + res.autoArchive.archiveTab;
+      }
+      showPopup(
+        "Upload Confirmed",
+        "Fresh Entries Added: " + Number(res.added || 0) +
+        "\nDuplicate Entries Skipped: " + Number(res.duplicatesSkipped || 0) +
+        "\nUpload Date: " + (res.uploadDate || "") +
+        archiveNote,
+        "success"
+      );
+      await refreshDashboardData(true);
     }
 
     async function triggerManualArchive() {
@@ -527,8 +535,6 @@
           : "Koi purani row archive karne ke liye nahi mili.\nActive rows remaining: " + (res.remainingCount || 0);
         showPopup("Archive Complete", msg, "success");
         await refreshDashboardData(true);
-      } catch (err) {
-        showPopup("Archive Error", err && err.message ? err.message : String(err), "error");
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = orig || "📦 Archive (>10k)"; }
       }
@@ -536,50 +542,45 @@
 
     async function refreshDashboardData(forceNetwork) {
       setSyncStatusText_("Syncing...", false);
-      try {
-        const res = await apiCall("getDashboardData", { forceRefresh: Boolean(forceNetwork) });
-        if (!res || !res.success) {
-          setSyncStatusText_("Sync failed", true);
-          return null;
-        }
-        allParcels = Array.isArray(res.parcels) ? res.parcels : [];
-        availableDates = Array.isArray(res.availableDates) ? res.availableDates : [];
-        dateSummaryData = res.dateSummary || {};
-
-        if (Array.isArray(res.stationsList) && res.stationsList.length > 0) {
-          const stSel = document.getElementById("stationFilter");
-          const prevSt = stSel.value;
-          stSel.innerHTML = res.stationsList.map(function(s) {
-            return "<option value=\"" + s.id + "\">" + s.name + "</option>";
-          }).join("");
-          if (prevSt && Array.from(stSel.options).some(function(o) { return o.value === prevSt; })) {
-            stSel.value = prevSt;
-          }
-        }
-
-        const dtSel = document.getElementById("dateFilter");
-        const prevDt = dtSel.value;
-        dtSel.innerHTML = "<option value=\"ALL\">All Dates</option>" + availableDates.map(function(d) {
-          return "<option value=\"" + d + "\">" + d + "</option>";
-        }).join("");
-        if (prevDt && Array.from(dtSel.options).some(function(o) { return o.value === prevDt; })) {
-          dtSel.value = prevDt;
-        } else if (res.todayDate) {
-          dtSel.value = res.todayDate;
-        }
-
-        document.getElementById("scopeLabel").textContent =
-          "Scope: " + (document.getElementById("stationFilter").selectedOptions[0]?.text || "") +
-          " • Date: " + (dtSel.value || "");
-
-        renderDashboard();
-        const qLen = loadScanQueue_().length;
-        setSyncStatusText_(qLen > 0 ? "Synced (" + qLen + " queued)" : "All scans synced", false);
-        return res;
-      } catch (err) {
-        setSyncStatusText_("Sync error", true);
+      const res = await apiCall("getDashboardData", { forceRefresh: Boolean(forceNetwork) });
+      if (!res || !res.success) {
+        setSyncStatusText_("Sync failed", true);
         return null;
       }
+      allParcels = Array.isArray(res.parcels) ? res.parcels : [];
+      availableDates = Array.isArray(res.availableDates) ? res.availableDates : [];
+      dateSummaryData = res.dateSummary || {};
+
+      if (Array.isArray(res.stationsList) && res.stationsList.length > 0) {
+        const stSel = document.getElementById("stationFilter");
+        const prevSt = stSel.value;
+        stSel.innerHTML = res.stationsList.map(function(s) {
+          return "<option value=\"" + s.id + "\">" + s.name + "</option>";
+        }).join("");
+        if (prevSt && Array.from(stSel.options).some(function(o) { return o.value === prevSt; })) {
+          stSel.value = prevSt;
+        }
+      }
+
+      const dtSel = document.getElementById("dateFilter");
+      const prevDt = dtSel.value;
+      dtSel.innerHTML = "<option value=\"ALL\">All Dates</option>" + availableDates.map(function(d) {
+        return "<option value=\"" + d + "\">" + d + "</option>";
+      }).join("");
+      if (prevDt && Array.from(dtSel.options).some(function(o) { return o.value === prevDt; })) {
+        dtSel.value = prevDt;
+      } else if (res.todayDate) {
+        dtSel.value = res.todayDate;
+      }
+
+      document.getElementById("scopeLabel").textContent =
+        "Scope: " + (document.getElementById("stationFilter").selectedOptions[0]?.text || "") +
+        " • Date: " + (dtSel.value || "");
+
+      renderDashboard();
+      const qLen = loadScanQueue_().length;
+      setSyncStatusText_(qLen > 0 ? "Synced (" + qLen + " queued)" : "All scans synced", false);
+      return res;
     }
 
     function renderDashboard() {
