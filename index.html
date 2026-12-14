@@ -67,6 +67,7 @@
       background: var(--card-2); color: var(--text); border: 1px solid var(--border);
       border-radius: 9px; padding: 8px 10px; font-size: 12.5px; outline: none;
     }
+    select:disabled { opacity: 0.75; cursor: not-allowed; }
     select:focus, input:focus { border-color: var(--sky); }
     button {
       border: 1px solid var(--border); background: var(--card-2); color: var(--text);
@@ -227,7 +228,7 @@
           <div>
             <div class="brand-title">
               <span>eDelivery BTS Pro Master</span>
-              <span class="badge">v15.30 FAST</span>
+              <span class="badge">v15.32 FAST</span>
             </div>
             <div id="userMetaText" class="sub">Loading user...</div>
           </div>
@@ -371,7 +372,7 @@
     </div>
   </div>
 
-  <!-- Admin Modal (Add Station & Add User) -->
+  <!-- Admin Modal (Role-Locked: Add Station for Top Admin only, Add User for Station/Top Admin) -->
   <div id="adminModal" class="modal-backdrop hidden" onclick="closeAdminModal()">
     <div class="modal-box" onclick="event.stopPropagation()">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -399,14 +400,7 @@
         </div>
         <div class="form-field">
           <label>Role</label>
-          <select id="nuRole">
-            <option value="Scanner">Scanner (Scanning Staff)</option>
-            <option value="DA">DA (Pickup Associate)</option>
-            <option value="SubAdmin">SubAdmin</option>
-            <option value="Admin">Admin</option>
-            <option value="SuperAdmin">SuperAdmin</option>
-            <option value="MasterAdmin">MasterAdmin</option>
-          </select>
+          <select id="nuRole"></select>
         </div>
         <div class="form-field">
           <label>Driver / Associate ID (Optional)</label>
@@ -419,7 +413,7 @@
         <button class="btn-green" style="width:100%;margin-top:4px;" type="button" onclick="submitNewUser()">Create User</button>
       </div>
 
-      <!-- Add Station Form -->
+      <!-- Add Station Form (MasterAdmin / SuperAdmin only) -->
       <div id="adminStationForm" class="hidden">
         <div class="form-field">
           <label>Station Name</label>
@@ -427,7 +421,7 @@
         </div>
         <div class="form-field">
           <label>Station Google Sheet URL or ID (Optional)</label>
-          <input id="nsSheetId" type="text" placeholder="Leave blank to use auto/master sheet" />
+          <input id="nsSheetId" type="text" placeholder="Leave blank to auto-create 3-tab Drive Sheet" />
         </div>
         <button class="btn-green" style="width:100%;margin-top:4px;" type="button" onclick="submitNewStation()">Register Station</button>
       </div>
@@ -454,7 +448,7 @@
     let stationsCache = [];
     let validDatesSet = new Set();
     let serverTodayIso = "";
-    let selectedDateIso = ""; // defaults to today on first load
+    let selectedDateIso = "";
     let calViewYear = new Date().getFullYear();
     let calViewMonth = new Date().getMonth();
 
@@ -474,7 +468,13 @@
       return dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
     }
 
-    function isAdminUser_() {
+    function isTopAdminUser_() {
+      if (!currentUser || !currentUser.role) return false;
+      const r = String(currentUser.role).trim().toUpperCase();
+      return r === "MASTERADMIN" || r === "SUPERADMIN";
+    }
+
+    function isAnyAdminUser_() {
       if (!currentUser || !currentUser.role) return false;
       const r = String(currentUser.role).trim().toUpperCase();
       return r === "MASTERADMIN" || r === "SUPERADMIN" || r === "ADMIN" || r === "SUBADMIN";
@@ -550,12 +550,19 @@
       }
       const adminBtn = document.getElementById("btnAdminPanel");
       if (adminBtn) {
-        if (isAdminUser_()) adminBtn.classList.remove("hidden");
+        if (isAnyAdminUser_()) adminBtn.classList.remove("hidden");
         else adminBtn.classList.add("hidden");
+      }
+      const stFilter = document.getElementById("stationFilter");
+      if (stFilter) {
+        stFilter.disabled = !isTopAdminUser_();
       }
     }
 
     function getActiveStationId_() {
+      if (!isTopAdminUser_() && currentUser && currentUser.stationId && currentUser.stationId !== "ALL") {
+        return String(currentUser.stationId).trim();
+      }
       const sel = document.getElementById("stationFilter");
       if (sel && sel.value && sel.value !== "ALL") return String(sel.value).trim();
       if (currentUser && currentUser.stationId) return String(currentUser.stationId).trim();
@@ -698,16 +705,52 @@
       }
     }
 
-    /* Admin Modal (Add Station / Add User) */
+    /* Role-Locked Admin Modal */
     function openAdminModal() {
-      const stSel = document.getElementById("nuStationId");
-      stSel.innerHTML = "<option value=\"ALL\">ALL Stations</option>" + stationsCache.map(function(s) {
-        return "<option value=\"" + s.id + "\">" + s.name + "</option>";
-      }).join("");
-      const activeSt = getActiveStationId_();
-      if (activeSt && Array.from(stSel.options).some(function(o) { return o.value === activeSt; })) {
-        stSel.value = activeSt;
+      const topAdmin = isTopAdminUser_();
+      const tabStationBtn = document.getElementById("tabBtnStation");
+      if (tabStationBtn) {
+        tabStationBtn.classList.toggle("hidden", !topAdmin);
       }
+
+      // Role dropdown options based on logged-in admin level
+      const roleSel = document.getElementById("nuRole");
+      if (topAdmin) {
+        roleSel.innerHTML =
+          "<option value=\"Scanner\">Scanner (Scanning Staff)</option>" +
+          "<option value=\"DA\">DA (Pickup Associate)</option>" +
+          "<option value=\"SubAdmin\">SubAdmin (Station Admin)</option>" +
+          "<option value=\"Admin\">Admin (Station Admin)</option>" +
+          "<option value=\"SuperAdmin\">SuperAdmin</option>" +
+          "<option value=\"MasterAdmin\">MasterAdmin</option>";
+      } else {
+        roleSel.innerHTML =
+          "<option value=\"Scanner\">Scanner (Scanning Staff)</option>" +
+          "<option value=\"DA\">DA (Pickup Associate)</option>" +
+          "<option value=\"SubAdmin\">SubAdmin</option>";
+      }
+
+      // Station dropdown locked for Station Admin
+      const stSel = document.getElementById("nuStationId");
+      if (topAdmin) {
+        stSel.disabled = false;
+        stSel.innerHTML = "<option value=\"ALL\">ALL Stations</option>" + stationsCache.map(function(s) {
+          return "<option value=\"" + s.id + "\">" + s.name + "</option>";
+        }).join("");
+        const activeSt = getActiveStationId_();
+        if (activeSt && Array.from(stSel.options).some(function(o) { return o.value === activeSt; })) {
+          stSel.value = activeSt;
+        }
+      } else {
+        const lockedStId = getActiveStationId_();
+        const matched = stationsCache.find(function(s) { return s.id === lockedStId; });
+        const lockedLabel = matched ? matched.name : lockedStId;
+        stSel.innerHTML = "<option value=\"" + lockedStId + "\">" + lockedLabel + "</option>";
+        stSel.value = lockedStId;
+        stSel.disabled = true;
+      }
+
+      switchAdminTab("user");
       document.getElementById("adminModal").classList.remove("hidden");
     }
 
@@ -716,6 +759,7 @@
     }
 
     function switchAdminTab(tab) {
+      if (tab === "station" && !isTopAdminUser_()) return;
       const isUser = tab === "user";
       document.getElementById("adminUserForm").classList.toggle("hidden", !isUser);
       document.getElementById("adminStationForm").classList.toggle("hidden", isUser);
@@ -752,6 +796,10 @@
     }
 
     async function submitNewStation() {
+      if (!isTopAdminUser_()) {
+        showPopup("Access Denied", "Sirf MasterAdmin ya SuperAdmin naya station add kar sakte hain.", "error");
+        return;
+      }
       const stationName = document.getElementById("nsStationName").value.trim();
       const spreadsheetId = document.getElementById("nsSheetId").value.trim();
       if (!stationName) {
@@ -766,7 +814,8 @@
       document.getElementById("nsStationName").value = "";
       document.getElementById("nsSheetId").value = "";
       closeAdminModal();
-      showPopup("Station Added", "Station '" + res.stationName + "' (" + res.stationId + ") registered.", "success");
+      const sheetInfo = res.sheetUrl ? ("\nAuto-Created 3-Tab Sheet Ready:\n" + res.sheetUrl) : "";
+      showPopup("Station Added", "Station '" + res.stationName + "' (" + res.stationId + ") registered." + sheetInfo, "success");
       await refreshDashboardData(true);
     }
 
@@ -962,7 +1011,7 @@
       }
     }
 
-    /* Excel Download (Pickup Done + BTS Status + Pending Associate Summary) */
+    /* Excel Download */
     function downloadExcelReport() {
       const filtered = getFilteredParcels_();
       if (!filtered.length) {
@@ -1006,7 +1055,6 @@
         XLSX.utils.book_append_sheet(wb, ws2, "Pending_Associates");
         XLSX.writeFile(wb, fileName);
       } else {
-        // Fallback CSV with UTF-8 BOM
         const headers = Object.keys(shipmentRows[0]);
         const csvLines = [headers.join(",")].concat(
           shipmentRows.map(function(r) {
@@ -1092,6 +1140,7 @@
         if (prevSt && Array.from(stSel.options).some(function(o) { return o.value === prevSt; })) {
           stSel.value = prevSt;
         }
+        stSel.disabled = !isTopAdminUser_();
       }
 
       updateDateFilterButtons_();
@@ -1140,7 +1189,6 @@
       document.getElementById("kpiPending").textContent = pendingCount.toLocaleString("en-IN");
       document.getElementById("kpiPendingRisk").textContent = "Risk: ₹" + pendingVal.toLocaleString("en-IN");
 
-      // Render Pending Associate Summary
       const pendingAssocs = buildPendingAssociateSummary_(filtered);
       document.getElementById("pendingAssocTitle").textContent =
         "Pending BTS — Pickup Associate Summary (" + pendingAssocs.length + " Associates)";
@@ -1158,7 +1206,6 @@
         }).join("");
       }
 
-      // Render Shipment Records
       document.getElementById("recordsHeaderTitle").textContent =
         "Shipment Records (" + filtered.length.toLocaleString("en-IN") + ")";
       const tbody = document.getElementById("parcelsTableBody");
