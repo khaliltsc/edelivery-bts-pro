@@ -1,352 +1,689 @@
-<script>
-const SCAN_SYNC_DEBOUNCE_MS = 250;
-const DUPLICATE_SCAN_COOLDOWN_MS = 180;
-const OFFLINE_QUEUE_KEY = "ed_bts_offline_scans_v1";
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>eDelivery BTS Pro Master</title>
+  <style>
+    :root {
+      --bg: #07101d;
+      --card: #0e1b2e;
+      --card-2: #13233b;
+      --border: #1e3352;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --blue: #0284c7;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #8b5cf6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .container { max-width: 1400px; margin: 0 auto; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 18px; margin-bottom: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; color: #052e16; font-size: 18px;
+    }
+    .badge {
+      background: rgba(16, 185, 129, 0.16); color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    }
+    .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .controls {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px 16px; margin-bottom: 14px;
+    }
+    .control-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    select, input {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; font-size: 13px;
+    }
+    button {
+      border: 1px solid var(--border); background: var(--card-2); color: var(--text);
+      border-radius: 9px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    button:hover { filter: brightness(1.08); }
+    .btn-primary { background: var(--blue); border-color: #0ea5e9; color: #fff; }
+    .btn-green { background: #059669; border-color: #10b981; color: #fff; }
+    .btn-archive {
+      background: #451a03; border-color: #d97706; color: #fde68a; font-weight: 700;
+    }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px; margin-bottom: 14px;
+    }
+    .kpi {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px;
+    }
+    .kpi-title { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+    .kpi-val { font-size: 28px; font-weight: 800; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; margin-bottom: 14px;
+    }
+    .login-box { max-width: 420px; margin: 40px auto; }
+    .login-box input { width: 100%; margin-bottom: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-size: 12px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Login Screen -->
+    <div id="loginView" class="panel login-box">
+      <h2 style="margin:0 0 6px;">eDelivery BTS Pro Login</h2>
+      <p class="sub" style="margin:0 0 14px;">Sign in to access station operations, scanning, upload & archive.</p>
+      <input id="loginUsername" type="text" placeholder="Username" />
+      <input id="loginPassword" type="password" placeholder="Password" />
+      <button id="btnLogin" class="btn-primary" style="width:100%;" onclick="handleLogin()">Login</button>
+      <div id="loginError" style="color:#f87171;font-size:13px;margin-top:10px;"></div>
+    </div>
 
-let scanSyncTimer = null;
-let lastScannedCode = "";
-let lastScannedAt = 0;
-let isSyncingQueue = false;
+    <!-- Main Dashboard -->
+    <div id="dashboardView" class="hidden">
+      <div class="topbar">
+        <div class="brand">
+          <div class="logo">eD</div>
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <strong>eDelivery BTS Pro Master</strong>
+              <span class="badge">v15.22 LIVE</span>
+            </div>
+            <div id="userMetaText" class="sub">Loading user...</div>
+          </div>
+        </div>
+        <div class="control-group">
+          <span id="bgSyncStatusText" class="badge">Ready</span>
+          <button onclick="handleLogout()">Logout</button>
+        </div>
+      </div>
 
-function getActiveStationId_() {
-  const sel = document.getElementById("stationFilter");
-  if (sel && sel.value && sel.value !== "ALL") {
-    return String(sel.value).trim();
-  }
-  if (typeof currentUser !== "undefined" && currentUser && currentUser.stationId) {
-    return String(currentUser.stationId).trim();
-  }
-  return "STN_20261209_224824";
-}
+      <div class="controls">
+        <div class="control-group">
+          <span class="sub">Station:</span>
+          <select id="stationFilter" onchange="refreshDashboardData(true)">
+            <option value="STN_20261209_224824">STXA-PANDESARA</option>
+          </select>
+          <span class="sub">Date:</span>
+          <select id="dateFilter" onchange="renderDashboard()">
+            <option value="ALL">All Dates</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <span id="scopeLabel" class="sub">Scope: STXA-PANDESARA</span>
+          <button class="btn-primary" onclick="refreshDashboardData(true)">↻ Sync Data</button>
+        </div>
+      </div>
 
-function getAuthToken_() {
-  if (typeof authToken !== "undefined" && authToken) return authToken;
-  return localStorage.getItem("ed_auth_token") || "";
-}
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-title" style="color:#38bdf8;">Today Fresh Pickup Uploaded</div>
+          <div id="kpiUploaded" class="kpi-val" style="color:#38bdf8;">0</div>
+          <div id="kpiUploadedSub" class="kpi-sub">Fresh Value: ₹0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-title" style="color:#c084fc;">Yesterday Carry-Fwd</div>
+          <div id="kpiCarryFwd" class="kpi-val" style="color:#c084fc;">0</div>
+          <div class="kpi-sub">Pending Carry-Forward</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-title">Grand Total Active</div>
+          <div id="kpiTotalActive" class="kpi-val">0</div>
+          <div id="kpiTotalValue" class="kpi-sub">Total Value: ₹0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-title" style="color:#34d399;">BTS Verified</div>
+          <div id="kpiBtsDone" class="kpi-val" style="color:#34d399;">0</div>
+          <div id="kpiBtsRate" class="kpi-sub">0% Verified</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-title" style="color:#f87171;">Pending BTS</div>
+          <div id="kpiPending" class="kpi-val" style="color:#f87171;">0</div>
+          <div id="kpiPendingRisk" class="kpi-sub">Risk Value: ₹0</div>
+        </div>
+      </div>
 
-function setSyncStatusText_(msg, isError) {
-  const el = document.getElementById("bgSyncStatusText");
-  if (!el) return;
-  el.textContent = msg;
-  el.style.color = isError ? "#dc2626" : "#15803d";
-}
+      <div class="toolbar">
+        <button class="btn-green" onclick="focusScanner()">⚡ Live Scanner (PC & Mobile)</button>
+        <button id="btnManualArchive" class="btn-archive" type="button" onclick="triggerManualArchive()">📦 Archive (&gt;10k)</button>
+        <label class="btn-primary" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0;">
+          📤 Upload MPD JSON/CSV
+          <input id="mpdFileInput" type="file" accept=".json,.csv" class="hidden" onchange="handleMpdFileSelect(event)" />
+        </label>
+      </div>
 
-function loadScanQueue_() {
-  try {
-    const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (e) {
-    return [];
-  }
-}
+      <div class="panel">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
+          <div>
+            <strong>Instant Barcode / QR Scanner</strong>
+            <div class="sub">PC USB scanner presses Enter automatically; mobile can type or paste AWB/Tracking ID.</div>
+          </div>
+          <div class="control-group">
+            <input id="manualBarcodeInput" type="text" placeholder="Scan or enter Tracking ID..." style="min-width:260px;" />
+            <button class="btn-green" onclick="submitManualScanInput()">Scan</button>
+          </div>
+        </div>
+      </div>
 
-function saveScanQueue_(list) {
-  try {
-    localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(Array.isArray(list) ? list : []));
-  } catch (e) {}
-}
+      <div class="panel">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+          <strong>Shipment Records</strong>
+          <input id="searchBox" type="text" placeholder="Search Tracking ID, Seller, Associate..." oninput="renderDashboard()" style="min-width:240px;" />
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Tracking ID</th>
+                <th>Associate</th>
+                <th>Seller</th>
+                <th>Amount</th>
+                <th>BTS Status</th>
+                <th>Scan Time</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody id="parcelsTableBody">
+              <tr><td colspan="7" class="sub">No records loaded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
 
-function ensureManualArchiveButtonVisible_() {
-  var existing = document.getElementById("btnManualArchive");
-  if (existing) {
-    existing.style.display = "inline-flex";
-    existing.style.visibility = "visible";
-    existing.style.opacity = "1";
-    return;
-  }
+  <script>
+    // Replace with your deployed Google Apps Script Web App URL (/exec)
+    const WEB_APP_URL = "https://script.google.com/macros/s/REPLACE_WITH_YOUR_DEPLOYMENT_ID/exec";
 
-  var btn = document.createElement("button");
-  btn.id = "btnManualArchive";
-  btn.type = "button";
-  btn.textContent = "Archive (>10k)";
-  btn.onclick = triggerManualArchive;
-  btn.style.cssText =
-    "display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:10px;" +
-    "border:1px solid #d97706;background:#451a03;color:#fde68a;font-weight:700;" +
-    "font-size:13px;cursor:pointer;z-index:999;";
+    const SCAN_SYNC_DEBOUNCE_MS = 250;
+    const DUPLICATE_SCAN_COOLDOWN_MS = 180;
+    const OFFLINE_QUEUE_KEY = "ed_bts_offline_scans_v1";
+    const TOKEN_STORAGE_KEY = "ed_auth_token";
+    const USER_STORAGE_KEY = "ed_auth_user";
 
-  var buttons = Array.from(document.querySelectorAll("button"));
-  var mpdBtn = buttons.find(function(b) {
-    return (b.textContent || "").indexOf("Stations, Users & MPD") !== -1;
-  });
+    let authToken = localStorage.getItem(TOKEN_STORAGE_KEY) || "";
+    let currentUser = null;
+    try {
+      const savedUser = localStorage.getItem(USER_STORAGE_KEY);
+      if (savedUser) currentUser = JSON.parse(savedUser);
+    } catch (e) {}
 
-  if (mpdBtn && mpdBtn.parentElement) {
-    mpdBtn.parentElement.appendChild(btn);
-  } else {
-    document.body.appendChild(btn);
-  }
-}
+    let allParcels = [];
+    let availableDates = [];
+    let dateSummaryData = {};
+    let scanSyncTimer = null;
+    let lastScannedCode = "";
+    let lastScannedAt = 0;
+    let isSyncingQueue = false;
 
-function handleInstantScan(rawCode, isFallback) {
-  const cleanCode = String(rawCode || "").replace(/[\s\r\n\-]+/g, "").trim().toUpperCase();
-  if (!cleanCode) return;
+    async function apiCall(action, data) {
+      const body = Object.assign({}, data || {}, {
+        action: action,
+        token: authToken || localStorage.getItem(TOKEN_STORAGE_KEY) || ""
+      });
+      const resp = await fetch(WEB_APP_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(body)
+      });
+      const json = await resp.json();
+      if (json && json.unauthorized) {
+        handleLogout();
+      }
+      return json;
+    }
 
-  const nowMs = Date.now();
-  if (cleanCode === lastScannedCode && (nowMs - lastScannedAt) < DUPLICATE_SCAN_COOLDOWN_MS) {
-    return;
-  }
-  lastScannedCode = cleanCode;
-  lastScannedAt = nowMs;
-
-  const nowFormatted = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
-  const stationId = getActiveStationId_();
-  const nextStatus = isFallback ? "Fallback Resolved" : "BTS Done";
-
-  if (typeof allParcels !== "undefined" && Array.isArray(allParcels)) {
-    for (let i = 0; i < allParcels.length; i++) {
-      const pCode = String(allParcels[i].trackingId || "").replace(/[\s\r\n\-]+/g, "").trim().toUpperCase();
-      if (pCode === cleanCode) {
-        allParcels[i].btsStatus = nextStatus;
-        allParcels[i].scanTime = nowFormatted;
+    async function handleLogin() {
+      const u = document.getElementById("loginUsername").value.trim();
+      const p = document.getElementById("loginPassword").value.trim();
+      const errEl = document.getElementById("loginError");
+      errEl.textContent = "";
+      try {
+        const res = await apiCall("login", { username: u, password: p });
+        if (!res || !res.success) {
+          errEl.textContent = (res && res.error) || "Login failed.";
+          return;
+        }
+        authToken = res.token;
+        currentUser = res.user;
+        localStorage.setItem(TOKEN_STORAGE_KEY, authToken);
+        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
+        showDashboardScreen();
+        await refreshDashboardData(true);
+      } catch (err) {
+        errEl.textContent = err && err.message ? err.message : String(err);
       }
     }
-  }
 
-  const queue = loadScanQueue_();
-  queue.push({
-    code: cleanCode,
-    isFallback: Boolean(isFallback),
-    offlineTime: nowFormatted,
-    preferredStationId: stationId
-  });
-  saveScanQueue_(queue);
-
-  setSyncStatusText_("Scanned " + cleanCode + " (" + nextStatus + ") - Syncing (" + queue.length + " queued)...", false);
-
-  if (typeof renderDashboard === "function") {
-    renderDashboard();
-  } else if (typeof applyFiltersAndRender === "function") {
-    applyFiltersAndRender();
-  }
-
-  scheduleQueueSync_();
-}
-
-function scheduleQueueSync_() {
-  if (scanSyncTimer) clearTimeout(scanSyncTimer);
-  scanSyncTimer = setTimeout(function() {
-    flushScanQueueToSheet(false);
-  }, SCAN_SYNC_DEBOUNCE_MS);
-}
-
-async function flushScanQueueToSheet(forceFullRefreshAfter) {
-  if (isSyncingQueue) return;
-  const queue = loadScanQueue_();
-  if (!queue.length) {
-    setSyncStatusText_("All scans synced to Google Sheet", false);
-    if (forceFullRefreshAfter) {
-      await refreshDashboardData(true);
-    }
-    return;
-  }
-
-  isSyncingQueue = true;
-  const batch = queue.slice();
-
-  try {
-    const res = await apiCall("syncOfflineScans", {
-      scans: batch
-    });
-
-    if (!res || !res.success) {
-      setSyncStatusText_("Sync pending: " + ((res && res.error) || "Retrying..."), true);
-      return;
+    function handleLogout() {
+      authToken = "";
+      currentUser = null;
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      localStorage.removeItem(USER_STORAGE_KEY);
+      document.getElementById("dashboardView").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
     }
 
-    const currentQueue = loadScanQueue_();
-    const remaining = currentQueue.slice(batch.length);
-    saveScanQueue_(remaining);
+    function showDashboardScreen() {
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("dashboardView").classList.remove("hidden");
+      if (currentUser) {
+        document.getElementById("userMetaText").textContent =
+          (currentUser.fullName || currentUser.username) + " (" + (currentUser.role || "User") + " • " + (currentUser.stationId || "") + ")";
+      }
+    }
 
-    if (remaining.length === 0) {
-      setSyncStatusText_("All scans synced to Google Sheet", false);
-    } else {
-      setSyncStatusText_("Synced batch (" + (res.updated || 0) + " updated). " + remaining.length + " left...", false);
+    function getActiveStationId_() {
+      const sel = document.getElementById("stationFilter");
+      if (sel && sel.value && sel.value !== "ALL") return String(sel.value).trim();
+      if (currentUser && currentUser.stationId) return String(currentUser.stationId).trim();
+      return "STN_20261209_224824";
+    }
+
+    function setSyncStatusText_(msg, isError) {
+      const el = document.getElementById("bgSyncStatusText");
+      if (!el) return;
+      el.textContent = msg;
+      el.style.color = isError ? "#fca5a5" : "#34d399";
+    }
+
+    function loadScanQueue_() {
+      try {
+        const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveScanQueue_(list) {
+      try {
+        localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(Array.isArray(list) ? list : []));
+      } catch (e) {}
+    }
+
+    function isCompletedStatusJs_(statusVal) {
+      const u = String(statusVal || "").trim().toUpperCase();
+      if (!u || u === "PENDING") return false;
+      return (
+        u.indexOf("DONE") !== -1 ||
+        u.indexOf("VERIFIED") !== -1 ||
+        u.indexOf("RESOLVED") !== -1 ||
+        u.indexOf("LOGGED") !== -1 ||
+        u.indexOf("SCANNED") !== -1
+      );
+    }
+
+    function focusScanner() {
+      const inp = document.getElementById("manualBarcodeInput");
+      if (inp) {
+        inp.focus();
+        inp.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+
+    function submitManualScanInput() {
+      const inp = document.getElementById("manualBarcodeInput");
+      if (!inp) return;
+      const val = inp.value;
+      inp.value = "";
+      if (val && val.trim()) {
+        handleInstantScan(val, false);
+      }
+      inp.focus();
+    }
+
+    function handleInstantScan(rawCode, isFallback) {
+      const cleanCode = String(rawCode || "").replace(/[\s\r\n\-]+/g, "").trim().toUpperCase();
+      if (!cleanCode) return;
+
+      const nowMs = Date.now();
+      if (cleanCode === lastScannedCode && (nowMs - lastScannedAt) < DUPLICATE_SCAN_COOLDOWN_MS) {
+        return;
+      }
+      lastScannedCode = cleanCode;
+      lastScannedAt = nowMs;
+
+      const nowFormatted = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+      const stationId = getActiveStationId_();
+      const nextStatus = isFallback ? "Fallback Resolved" : "BTS Done";
+
+      for (let i = 0; i < allParcels.length; i++) {
+        const pCode = String(allParcels[i].trackingId || "").replace(/[\s\r\n\-]+/g, "").trim().toUpperCase();
+        if (pCode === cleanCode) {
+          allParcels[i].btsStatus = nextStatus;
+          allParcels[i].scanTime = nowFormatted;
+        }
+      }
+
+      const queue = loadScanQueue_();
+      queue.push({
+        code: cleanCode,
+        isFallback: Boolean(isFallback),
+        offlineTime: nowFormatted,
+        preferredStationId: stationId
+      });
+      saveScanQueue_(queue);
+
+      setSyncStatusText_("Scanned " + cleanCode + " (" + nextStatus + ") • " + queue.length + " queued", false);
+      renderDashboard();
       scheduleQueueSync_();
     }
 
-    if (forceFullRefreshAfter) {
-      await refreshDashboardData(true);
-    }
-  } catch (err) {
-    setSyncStatusText_("Sync error: " + (err && err.message ? err.message : String(err)), true);
-  } finally {
-    isSyncingQueue = false;
-  }
-}
-
-async function uploadRecordsToSheet(records, targetStationId) {
-  if (!Array.isArray(records) || records.length === 0) {
-    showPopup("No Records", "Uploaded file mein koi valid shipment rows nahi mili.", "error");
-    return;
-  }
-
-  setSyncStatusText_("Uploading " + records.length + " records...", false);
-  const stId = targetStationId || getActiveStationId_();
-
-  try {
-    const res = await apiCall("uploadMPD", {
-      targetStationId: stId,
-      records: records
-    });
-
-    if (!res || !res.success) {
-      setSyncStatusText_("Upload failed", true);
-      showPopup("Upload Failed", (res && res.error) || "File upload nahi ho paayi.", "error");
-      return;
+    function scheduleQueueSync_() {
+      if (scanSyncTimer) clearTimeout(scanSyncTimer);
+      scanSyncTimer = setTimeout(function() {
+        flushScanQueueToSheet(false);
+      }, SCAN_SYNC_DEBOUNCE_MS);
     }
 
-    const added = Number(res.added || 0);
-    const dupes = Number(res.duplicatesSkipped || 0);
-    let archiveNote = "";
-    if (res.autoArchive && Number(res.autoArchive.archivedCount || 0) > 0) {
-      archiveNote = "\nAuto-Archived (>10k): " + res.autoArchive.archivedCount + " rows -> " + res.autoArchive.archiveTab;
+    async function flushScanQueueToSheet(forceFullRefreshAfter) {
+      if (isSyncingQueue) return;
+      const queue = loadScanQueue_();
+      if (!queue.length) {
+        setSyncStatusText_("All scans synced", false);
+        if (forceFullRefreshAfter) await refreshDashboardData(true);
+        return;
+      }
+
+      isSyncingQueue = true;
+      const batch = queue.slice();
+      try {
+        const res = await apiCall("syncOfflineScans", { scans: batch });
+        if (!res || !res.success) {
+          setSyncStatusText_("Sync pending: " + ((res && res.error) || "Retrying..."), true);
+          return;
+        }
+        const remaining = loadScanQueue_().slice(batch.length);
+        saveScanQueue_(remaining);
+        if (remaining.length === 0) {
+          setSyncStatusText_("All scans synced", false);
+        } else {
+          setSyncStatusText_("Synced " + (res.updated || 0) + " • " + remaining.length + " left", false);
+          scheduleQueueSync_();
+        }
+        if (forceFullRefreshAfter) await refreshDashboardData(true);
+      } catch (err) {
+        setSyncStatusText_("Sync error", true);
+      } finally {
+        isSyncingQueue = false;
+      }
     }
 
-    showPopup(
-      "Upload Confirmed",
-      "Fresh Entries Added: " + added +
-      "\nDuplicate Entries Skipped: " + dupes +
-      "\nUpload Date: " + (res.uploadDate || "") +
-      archiveNote,
-      "success"
-    );
-
-    await refreshDashboardData(true);
-  } catch (err) {
-    setSyncStatusText_("Upload error", true);
-    showPopup("Upload Error", err && err.message ? err.message : String(err), "error");
-  }
-}
-
-async function triggerManualArchive() {
-  const btn = document.getElementById("btnManualArchive");
-  const origLabel = btn ? btn.textContent : "";
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = "Archiving...";
-  }
-
-  try {
-    const stId = getActiveStationId_();
-    const res = await apiCall("archiveOldData", {
-      targetStationId: stId
-    });
-
-    if (!res || !res.success) {
-      showPopup("Archive Failed", (res && res.error) || "Archive operation fail ho gaya.", "error");
-      return;
+    function handleMpdFileSelect(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        const text = String(e.target.result || "");
+        let records = [];
+        try {
+          if (file.name.toLowerCase().endsWith(".json")) {
+            const parsed = JSON.parse(text);
+            records = Array.isArray(parsed) ? parsed : (parsed.records || []);
+          } else {
+            const lines = text.split(/\r?\n/).filter(function(l) { return l.trim(); });
+            if (lines.length > 1) {
+              const headers = lines[0].split(",").map(function(h) { return h.trim().toLowerCase(); });
+              const tidIdx = headers.findIndex(function(h) { return h.indexOf("tracking") !== -1 || h.indexOf("awb") !== -1; });
+              const assocNameIdx = headers.findIndex(function(h) { return h.indexOf("associate") !== -1 && h.indexOf("id") === -1; });
+              const assocIdIdx = headers.findIndex(function(h) { return h.indexOf("associate") !== -1 && h.indexOf("id") !== -1; });
+              const sellerIdx = headers.findIndex(function(h) { return h.indexOf("seller") !== -1; });
+              const amtIdx = headers.findIndex(function(h) { return h.indexOf("amount") !== -1 || h.indexOf("value") !== -1; });
+              for (let i = 1; i < lines.length; i++) {
+                const cols = lines[i].split(",");
+                const tid = (cols[tidIdx >= 0 ? tidIdx : 0] || "").trim();
+                if (!tid) continue;
+                records.push({
+                  trackingId: tid,
+                  associateName: assocNameIdx >= 0 ? (cols[assocNameIdx] || "").trim() : "Unassigned",
+                  associateId: assocIdIdx >= 0 ? (cols[assocIdIdx] || "").trim() : "N/A",
+                  sellerName: sellerIdx >= 0 ? (cols[sellerIdx] || "").trim() : "",
+                  amount: amtIdx >= 0 ? (cols[amtIdx] || 0) : 0
+                });
+              }
+            }
+          }
+          await uploadRecordsToSheet(records, getActiveStationId_());
+        } catch (err) {
+          showPopup("File Read Error", err && err.message ? err.message : String(err), "error");
+        } finally {
+          event.target.value = "";
+        }
+      };
+      reader.readAsText(file);
     }
 
-    const msg = Number(res.archivedCount || 0) > 0
-      ? "Archived " + res.archivedCount + " rows into \"" + res.archiveTab + "\".\nActive rows remaining: " + (res.remainingCount || 0)
-      : "Koi purani row archive karne ke liye nahi mili.\nActive rows remaining: " + (res.remainingCount || 0);
-
-    showPopup("Archive Complete", msg, "success");
-    await refreshDashboardData(true);
-  } catch (err) {
-    showPopup("Archive Error", err && err.message ? err.message : String(err), "error");
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = origLabel || "Archive (>10k)";
-    }
-  }
-}
-
-async function refreshDashboardData(forceNetwork) {
-  setSyncStatusText_("Syncing data from Google Sheet...", false);
-  try {
-    const res = await apiCall("getDashboardData", {
-      forceRefresh: Boolean(forceNetwork)
-    });
-
-    if (!res || !res.success) {
-      setSyncStatusText_("Sync failed: " + ((res && res.error) || "Unknown error"), true);
-      return null;
-    }
-
-    window.allParcels = Array.isArray(res.parcels) ? res.parcels : [];
-    if (typeof allParcels !== "undefined") {
-      allParcels = window.allParcels;
-    }
-
-    window.availableDates = Array.isArray(res.availableDates) ? res.availableDates : [];
-    if (typeof availableDates !== "undefined") {
-      availableDates = window.availableDates;
+    async function uploadRecordsToSheet(records, targetStationId) {
+      if (!Array.isArray(records) || records.length === 0) {
+        showPopup("No Records", "Uploaded file mein koi valid shipment rows nahi mili.", "error");
+        return;
+      }
+      setSyncStatusText_("Uploading " + records.length + "...", false);
+      try {
+        const res = await apiCall("uploadMPD", {
+          targetStationId: targetStationId || getActiveStationId_(),
+          records: records
+        });
+        if (!res || !res.success) {
+          showPopup("Upload Failed", (res && res.error) || "Upload failed.", "error");
+          return;
+        }
+        let archiveNote = "";
+        if (res.autoArchive && Number(res.autoArchive.archivedCount || 0) > 0) {
+          archiveNote = "\nAuto-Archived (>10k): " + res.autoArchive.archivedCount + " rows -> " + res.autoArchive.archiveTab;
+        }
+        showPopup(
+          "Upload Confirmed",
+          "Fresh Entries Added: " + Number(res.added || 0) +
+          "\nDuplicate Entries Skipped: " + Number(res.duplicatesSkipped || 0) +
+          "\nUpload Date: " + (res.uploadDate || "") +
+          archiveNote,
+          "success"
+        );
+        await refreshDashboardData(true);
+      } catch (err) {
+        showPopup("Upload Error", err && err.message ? err.message : String(err), "error");
+      }
     }
 
-    window.dateSummaryData = res.dateSummary || {};
-    if (typeof dateSummaryData !== "undefined") {
-      dateSummaryData = window.dateSummaryData;
+    async function triggerManualArchive() {
+      const btn = document.getElementById("btnManualArchive");
+      const orig = btn ? btn.textContent : "";
+      if (btn) { btn.disabled = true; btn.textContent = "Archiving..."; }
+      try {
+        const res = await apiCall("archiveOldData", { targetStationId: getActiveStationId_() });
+        if (!res || !res.success) {
+          showPopup("Archive Failed", (res && res.error) || "Archive failed.", "error");
+          return;
+        }
+        const msg = Number(res.archivedCount || 0) > 0
+          ? "Archived " + res.archivedCount + " rows into \"" + res.archiveTab + "\".\nActive rows remaining: " + (res.remainingCount || 0)
+          : "Koi purani row archive karne ke liye nahi mili.\nActive rows remaining: " + (res.remainingCount || 0);
+        showPopup("Archive Complete", msg, "success");
+        await refreshDashboardData(true);
+      } catch (err) {
+        showPopup("Archive Error", err && err.message ? err.message : String(err), "error");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = orig || "📦 Archive (>10k)"; }
+      }
     }
 
-    window.photoLogsData = Array.isArray(res.photoLogs) ? res.photoLogs : [];
-    if (typeof photoLogsData !== "undefined") {
-      photoLogsData = window.photoLogsData;
+    async function refreshDashboardData(forceNetwork) {
+      setSyncStatusText_("Syncing...", false);
+      try {
+        const res = await apiCall("getDashboardData", { forceRefresh: Boolean(forceNetwork) });
+        if (!res || !res.success) {
+          setSyncStatusText_("Sync failed", true);
+          return null;
+        }
+        allParcels = Array.isArray(res.parcels) ? res.parcels : [];
+        availableDates = Array.isArray(res.availableDates) ? res.availableDates : [];
+        dateSummaryData = res.dateSummary || {};
+
+        if (Array.isArray(res.stationsList) && res.stationsList.length > 0) {
+          const stSel = document.getElementById("stationFilter");
+          const prevSt = stSel.value;
+          stSel.innerHTML = res.stationsList.map(function(s) {
+            return "<option value=\"" + s.id + "\">" + s.name + "</option>";
+          }).join("");
+          if (prevSt && Array.from(stSel.options).some(function(o) { return o.value === prevSt; })) {
+            stSel.value = prevSt;
+          }
+        }
+
+        const dtSel = document.getElementById("dateFilter");
+        const prevDt = dtSel.value;
+        dtSel.innerHTML = "<option value=\"ALL\">All Dates</option>" + availableDates.map(function(d) {
+          return "<option value=\"" + d + "\">" + d + "</option>";
+        }).join("");
+        if (prevDt && Array.from(dtSel.options).some(function(o) { return o.value === prevDt; })) {
+          dtSel.value = prevDt;
+        } else if (res.todayDate) {
+          dtSel.value = res.todayDate;
+        }
+
+        document.getElementById("scopeLabel").textContent =
+          "Scope: " + (document.getElementById("stationFilter").selectedOptions[0]?.text || "") +
+          " • Date: " + (dtSel.value || "");
+
+        renderDashboard();
+        const qLen = loadScanQueue_().length;
+        setSyncStatusText_(qLen > 0 ? "Synced (" + qLen + " queued)" : "All scans synced", false);
+        return res;
+      } catch (err) {
+        setSyncStatusText_("Sync error", true);
+        return null;
+      }
     }
 
-    if (typeof populateDateDropdown === "function") {
-      populateDateDropdown(res.availableDates || [], res.todayDate || "");
-    }
-    if (typeof renderDashboard === "function") {
-      renderDashboard();
-    } else if (typeof applyFiltersAndRender === "function") {
-      applyFiltersAndRender();
-    }
+    function renderDashboard() {
+      const selDate = document.getElementById("dateFilter").value;
+      const q = document.getElementById("searchBox").value.trim().toUpperCase();
 
-    const pendingQueue = loadScanQueue_();
-    setSyncStatusText_(
-      pendingQueue.length > 0
-        ? "Synced (" + (res.parcels || []).length + " parcels) - " + pendingQueue.length + " scan(s) queued"
-        : "All scans synced to Google Sheet (" + (res.parcels || []).length + " parcels)",
-      false
-    );
-    return res;
-  } catch (err) {
-    setSyncStatusText_("Sync error: " + (err && err.message ? err.message : String(err)), true);
-    return null;
-  }
-}
+      const filtered = allParcels.filter(function(p) {
+        if (selDate && selDate !== "ALL" && p.recordDate !== selDate) return false;
+        if (!q) return true;
+        return (
+          String(p.trackingId || "").toUpperCase().indexOf(q) !== -1 ||
+          String(p.sellerName || "").toUpperCase().indexOf(q) !== -1 ||
+          String(p.associateName || "").toUpperCase().indexOf(q) !== -1
+        );
+      });
 
-function showPopup(title, message, type) {
-  const existing = document.getElementById("edStatusPopup");
-  if (existing) existing.remove();
+      let doneCount = 0;
+      let pendingCount = 0;
+      let cfCount = 0;
+      let totalVal = 0;
+      let pendingVal = 0;
 
-  const accent = type === "error" ? "#dc2626" : "#16a34a";
-  const box = document.createElement("div");
-  box.id = "edStatusPopup";
-  box.style.cssText =
-    "position:fixed;inset:0;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;";
-
-  box.innerHTML =
-    "<div style=\"background:#fff;color:#111827;max-width:440px;width:100%;border-radius:12px;padding:20px;box-shadow:0 20px 40px rgba(0,0,0,0.25);border-top:5px solid " + accent + ";font-family:system-ui,sans-serif;\">" +
-      "<h3 style=\"margin:0 0 10px;font-size:18px;color:" + accent + ";\">" + title + "</h3>" +
-      "<pre style=\"margin:0 0 16px;white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.5;\">" + message + "</pre>" +
-      "<div style=\"text-align:right;\">" +
-        "<button type=\"button\" onclick=\"document.getElementById('edStatusPopup').remove()\" style=\"padding:8px 18px;border:none;border-radius:8px;background:" + accent + ";color:#fff;font-weight:600;cursor:pointer;\">OK</button>" +
-      "</div>" +
-    "</div>";
-
-  document.body.appendChild(box);
-}
-
-document.addEventListener("DOMContentLoaded", function() {
-  ensureManualArchiveButtonVisible_();
-  setInterval(ensureManualArchiveButtonVisible_, 1500);
-
-  const scanInput = document.getElementById("manualBarcodeInput");
-  if (scanInput) {
-    scanInput.addEventListener("keydown", function(e) {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        const val = scanInput.value;
-        scanInput.value = "";
-        if (val && val.trim()) {
-          handleInstantScan(val, false);
+      for (let i = 0; i < filtered.length; i++) {
+        const item = filtered[i];
+        const amt = Number(item.amount || 0);
+        totalVal += amt;
+        if (isCompletedStatusJs_(item.btsStatus)) {
+          doneCount++;
+        } else {
+          pendingCount++;
+          pendingVal += amt;
+          if (item.isCarryForward) cfCount++;
         }
       }
+
+      document.getElementById("kpiUploaded").textContent = filtered.length.toLocaleString("en-IN");
+      document.getElementById("kpiCarryFwd").textContent = cfCount.toLocaleString("en-IN");
+      document.getElementById("kpiTotalActive").textContent = allParcels.length.toLocaleString("en-IN");
+      document.getElementById("kpiTotalValue").textContent = "Total Value: ₹" + totalVal.toLocaleString("en-IN");
+      document.getElementById("kpiBtsDone").textContent = doneCount.toLocaleString("en-IN");
+      const rate = filtered.length > 0 ? ((doneCount / filtered.length) * 100).toFixed(1) : "0.0";
+      document.getElementById("kpiBtsRate").textContent = rate + "% Verified";
+      document.getElementById("kpiPending").textContent = pendingCount.toLocaleString("en-IN");
+      document.getElementById("kpiPendingRisk").textContent = "Risk Value: ₹" + pendingVal.toLocaleString("en-IN");
+
+      const tbody = document.getElementById("parcelsTableBody");
+      const rowsToShow = filtered.slice(0, 200);
+      if (rowsToShow.length === 0) {
+        tbody.innerHTML = "<tr><td colspan=\"7\" class=\"sub\">No matching records.</td></tr>";
+        return;
+      }
+
+      tbody.innerHTML = rowsToShow.map(function(p) {
+        const done = isCompletedStatusJs_(p.btsStatus);
+        const stStyle = done ? "color:#34d399;font-weight:700;" : "color:#fbbf24;font-weight:700;";
+        return "<tr>" +
+          "<td><strong>" + (p.trackingId || "") + "</strong></td>" +
+          "<td>" + (p.associateName || "") + "</td>" +
+          "<td>" + (p.sellerName || "") + "</td>" +
+          "<td>₹" + Number(p.amount || 0).toLocaleString("en-IN") + "</td>" +
+          "<td style=\"" + stStyle + "\">" + (p.btsStatus || "Pending") + "</td>" +
+          "<td>" + (p.scanTime || "-") + "</td>" +
+          "<td>" + (p.recordDate || "") + "</td>" +
+          "</tr>";
+      }).join("");
+    }
+
+    function showPopup(title, message, type) {
+      const existing = document.getElementById("edStatusPopup");
+      if (existing) existing.remove();
+      const accent = type === "error" ? "#dc2626" : "#16a34a";
+      const box = document.createElement("div");
+      box.id = "edStatusPopup";
+      box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;";
+      box.innerHTML =
+        "<div style=\"background:#fff;color:#111827;max-width:440px;width:100%;border-radius:12px;padding:20px;border-top:5px solid " + accent + ";\">" +
+          "<h3 style=\"margin:0 0 10px;font-size:18px;color:" + accent + ";\">" + title + "</h3>" +
+          "<pre style=\"margin:0 0 16px;white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.5;\">" + message + "</pre>" +
+          "<div style=\"text-align:right;\">" +
+            "<button type=\"button\" onclick=\"document.getElementById('edStatusPopup').remove()\" style=\"padding:8px 18px;border:none;border-radius:8px;background:" + accent + ";color:#fff;font-weight:600;cursor:pointer;\">OK</button>" +
+          "</div>" +
+        "</div>";
+      document.body.appendChild(box);
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+      const scanInput = document.getElementById("manualBarcodeInput");
+      if (scanInput) {
+        scanInput.addEventListener("keydown", function(e) {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            submitManualScanInput();
+          }
+        });
+      }
+
+      if (authToken) {
+        showDashboardScreen();
+        refreshDashboardData(true);
+      } else {
+        document.getElementById("loginView").classList.remove("hidden");
+      }
     });
-  }
-});
-</script>
+  </script>
+</body>
+</html>
