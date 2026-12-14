@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>eDelivery BTS Pro Master v15.10</title>
+  <title>eDelivery BTS Pro Master v15.11</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
@@ -17,7 +17,7 @@
 <body class="min-h-screen pb-10">
 
 <script>
-  // DEPLOYED APPS SCRIPT WEB APP URL (v15.10)
+  // DEPLOYED APPS SCRIPT WEB APP URL (v15.11)
   const API_URL = "https://script.google.com/macros/s/AKfycbydE7UScJfrjFLNXadgVdXV2BV_adBcKEwvjLS6xGd1NkQXcHda8D9Is3ycVQyk7cZL/exec";
 </script>
 
@@ -28,7 +28,7 @@
       <div class="w-11 h-11 rounded-xl bg-emerald-600 flex items-center justify-center font-black text-xl text-white">eD</div>
       <div>
         <h1 class="text-xl font-bold text-white">eDelivery BTS Pro Master</h1>
-        <p class="text-xs text-emerald-400 font-semibold">v15.10 ENTERPRISE • HIGH-SPEED HUB</p>
+        <p class="text-xs text-emerald-400 font-semibold">v15.11 ENTERPRISE • CLEAN-MATCH HUB</p>
       </div>
     </div>
     <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
@@ -61,7 +61,7 @@
       <div>
         <div class="flex items-center gap-2">
           <h1 class="font-bold text-base sm:text-lg text-white">eDelivery BTS Pro Master</h1>
-          <span class="px-2 py-0.5 text-[10px] font-bold bg-teal-900/80 text-teal-300 border border-teal-500/40 rounded-md">v15.10 FAST-SYNC</span>
+          <span class="px-2 py-0.5 text-[10px] font-bold bg-teal-900/80 text-teal-300 border border-teal-500/40 rounded-md">v15.11 CLEAN-MATCH</span>
         </div>
         <p id="userHeaderInfo" class="text-xs text-slate-400"></p>
       </div>
@@ -509,6 +509,14 @@
   let calViewYear = 2026;
   let calViewMonth = 11;
 
+  function normalizeTrackingId(rawId) {
+    return String(rawId || "").replace(/[\s\r\n\-]+/g, "").trim().toUpperCase();
+  }
+
+  function cleanStationLabel(rawName) {
+    return String(rawName || "Station").replace(/\s*\(Archive[^)]*\)\s*/gi, "").trim() || "Station";
+  }
+
   function getTodayIsoStr() {
     if (DASHBOARD_DATA && DASHBOARD_DATA.todayDate) return DASHBOARD_DATA.todayDate;
     const now = new Date();
@@ -729,7 +737,6 @@
   });
   window.addEventListener("offline", updateOfflineBadge);
 
-  // HIGH-SPEED BACKGROUND SYNC EVERY 3 SECONDS
   setInterval(() => {
     if (AUTH_TOKEN && navigator.onLine && !isBgSyncing && getOfflineQueue().length > 0) {
       syncOfflineScanQueue();
@@ -834,11 +841,30 @@
     }
   }
 
+  function applyQueuedScansToLoadedParcels() {
+    const q = getOfflineQueue();
+    if (!q.length) return;
+    q.forEach(item => {
+      const normCode = normalizeTrackingId(item.code);
+      const p = PARCEL_INDEX_MAP.get(normCode);
+      if (p && p.btsStatus === "Pending") {
+        p.btsStatus = item.isFallback ? "Fallback Resolved" : "BTS Done";
+        p.scanTime = item.offlineTime || "";
+      }
+    });
+  }
+
   function rebuildParcelIndex() {
     PARCEL_INDEX_MAP.clear();
     (DASHBOARD_DATA.parcels || []).forEach(p => {
-      PARCEL_INDEX_MAP.set(p.trackingId, p);
+      const normId = normalizeTrackingId(p.trackingId);
+      p.trackingId = normId;
+      p.stationName = cleanStationLabel(p.stationName);
+      if (!PARCEL_INDEX_MAP.has(normId)) {
+        PARCEL_INDEX_MAP.set(normId, p);
+      }
     });
+    applyQueuedScansToLoadedParcels();
   }
 
   async function fetchDashboardData() {
@@ -860,9 +886,10 @@
       mpdSt.innerHTML = "";
 
       (res.stationsList || []).forEach(s => {
-        stFilter.innerHTML += `<option value="${s.id}">${s.name}</option>`;
-        newUSt.innerHTML += `<option value="${s.id}">${s.name}</option>`;
-        mpdSt.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+        const cleanName = cleanStationLabel(s.name);
+        stFilter.innerHTML += `<option value="${s.id}">${cleanName}</option>`;
+        newUSt.innerHTML += `<option value="${s.id}">${cleanName}</option>`;
+        mpdSt.innerHTML += `<option value="${s.id}">${cleanName}</option>`;
       });
       if (prevSt && [...stFilter.options].some(o => o.value === prevSt)) stFilter.value = prevSt;
 
@@ -959,9 +986,9 @@
     const daRiskMap = {};
     riskParcels.forEach(p => {
       const amt = getEffectiveAmount(p);
-      const dId = p.associateId || "N/A";
-      const dName = p.associateName || "Unassigned";
-      const key = `${dId}__${dName}`;
+      const dId = normalizeTrackingId(p.associateId) || "N/A";
+      const dName = (p.associateName || "Unassigned").trim();
+      const key = `${dId}__${dName.toLowerCase()}`;
       if (!daRiskMap[key]) {
         daRiskMap[key] = {
           daName: dName,
@@ -1005,22 +1032,28 @@
       banner.classList.add("hidden");
     }
 
+    // MERGED DA GROUPING (CLEAN STATION NAME + NORMALIZED DRIVER ID)
     const daMap = {};
     parcels.forEach(p => {
       const amt = getEffectiveAmount(p);
-      const key = `${p.stationName}__${p.associateId}__${p.associateName}`;
+      const stClean = cleanStationLabel(p.stationName);
+      const dIdNorm = normalizeTrackingId(p.associateId) || "N/A";
+      const dNameClean = (p.associateName || "Unassigned").trim();
+      const key = `${stClean.toLowerCase()}__${dIdNorm}`;
       if (!daMap[key]) {
         daMap[key] = {
-          station: p.stationName,
-          name: p.associateName,
-          id: p.associateId,
-          supervisor: p.supervisor || "Unassigned",
+          station: stClean,
+          name: dNameClean,
+          id: dIdNorm,
+          supervisor: (p.supervisor || "Unassigned").trim(),
           assigned: 0,
           done: 0,
           photo: 0,
           pending: 0,
           pendingVal: 0
         };
+      } else if (daMap[key].name === "Unassigned" && dNameClean !== "Unassigned") {
+        daMap[key].name = dNameClean;
       }
       daMap[key].assigned++;
       if (p.btsStatus === "Pending") {
@@ -1073,8 +1106,8 @@
 
     parcels.forEach(p => {
       const amt = getEffectiveAmount(p);
-      const st = p.stationName || "Station";
-      const sup = p.supervisor || "Unassigned";
+      const st = cleanStationLabel(p.stationName);
+      const sup = (p.supervisor || "Unassigned").trim();
       if (!stSummary[st]) stSummary[st] = { picked: 0, done: 0, pending: 0, val: 0 };
       if (!supSummary[sup]) supSummary[sup] = { picked: 0, done: 0, pending: 0, val: 0 };
 
@@ -1275,7 +1308,7 @@ Verified By : ${CURRENT_USER.fullName}`;
   }
 
   function processScanCodeInstant(rawCode) {
-    const code = String(rawCode || "").replace(/\s+/g, "").trim().toUpperCase();
+    const code = normalizeTrackingId(rawCode);
     if (!code) return;
 
     const isFallback = document.getElementById("fallbackToggle").checked;
@@ -1414,9 +1447,10 @@ Verified By : ${CURRENT_USER.fullName}`;
 
         let totalBatchValue = 0;
         const records = rows.map(r => {
-          const tid = pickColVal(r, ["TrackingID", "Tracking ID", "AWB", "Barcode"], ["tracking", "awb", "barcode", "parcelid"]) || Object.values(r)[0];
+          const rawTid = pickColVal(r, ["TrackingID", "Tracking ID", "AWB", "Barcode"], ["tracking", "awb", "barcode", "parcelid"]) || Object.values(r)[0];
+          const tid = normalizeTrackingId(rawTid);
           const assocName = pickColVal(r, ["AssociateName", "Associate Name", "DA Name", "FE Name"], ["associatename", "daname", "ridername", "fename", "associate"]);
-          const assocId = pickColVal(r, ["AssociateID", "Associate ID", "DA ID", "Driver ID", "FE ID"], ["associateid", "daid", "driverid", "riderid", "empid"]);
+          const assocId = normalizeTrackingId(pickColVal(r, ["AssociateID", "Associate ID", "DA ID", "Driver ID", "FE ID"], ["associateid", "daid", "driverid", "riderid", "empid"]));
           const seller = pickColVal(r, ["SellerName", "Seller Name", "Seller", "Shipper"], ["seller", "shipper", "client", "merchant"]);
           const addr = pickColVal(r, ["Address", "Seller Address", "Pickup Address"], ["address", "location", "area"]);
           const rawAmt = pickColVal(
@@ -1438,9 +1472,8 @@ Verified By : ${CURRENT_USER.fullName}`;
             value: amt,
             pickupStatus: pickColVal(r, ["PickupStatus", "Pickup Status", "Status"], ["pickup"]) || "Pickup Done"
           };
-        });
+        }).filter(rec => rec.trackingId);
 
-        // FAST CHUNKED UPLOAD (2,000 ROWS PER BATCH) SO GOOGLE SHEETS DOES NOT LAG OR TIME OUT
         const chunkSize = 2000;
         let totalAdded = 0;
         let totalDupes = 0;
@@ -1498,7 +1531,7 @@ Verified By : ${CURRENT_USER.fullName}`;
     reader.onload = async (evt) => {
       try {
         const res = await apiCall("uploadDAPhoto", {
-          trackingId: document.getElementById("daAwbInput").value,
+          trackingId: normalizeTrackingId(document.getElementById("daAwbInput").value),
           sellerName: document.getElementById("daSellerInput").value,
           amount: document.getElementById("daAmountInput").value,
           address: document.getElementById("daAddressInput").value,
