@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -14,10 +13,11 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --green: #10b981;
-      --blue: #0284c7;
+      --blue: #2563eb;
+      --sky: #38bdf8;
       --amber: #f59e0b;
-      --red: #ef4444;
-      --purple: #8b5cf6;
+      --red: #f87171;
+      --purple: #a78bfa;
     }
     * { box-sizing: border-box; }
     body {
@@ -25,70 +25,165 @@
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 16px;
+      padding: 12px;
+      -webkit-tap-highlight-color: transparent;
     }
-    .container { max-width: 1440px; margin: 0 auto; }
+    .container { max-width: 1280px; margin: 0 auto; }
+
+    /* Top Bar */
     .topbar {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 12px; background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px 18px; margin-bottom: 14px;
+      gap: 10px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
     .logo {
-      width: 40px; height: 40px; border-radius: 10px;
+      width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
       background: linear-gradient(135deg, #10b981, #059669);
       display: flex; align-items: center; justify-content: center;
-      font-weight: 800; color: #052e16; font-size: 18px;
+      font-weight: 800; color: #052e16; font-size: 16px;
     }
+    .brand-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; }
     .badge {
-      background: rgba(16, 185, 129, 0.16); color: #34d399;
+      background: rgba(16, 185, 129, 0.14); color: #34d399;
       border: 1px solid rgba(16, 185, 129, 0.35);
-      padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      white-space: nowrap;
     }
-    .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
-    .controls {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 10px; background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 12px 16px; margin-bottom: 14px;
+    .sub { color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+
+    /* Filter & Square Calendar Bar */
+    .filter-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 11px 13px; margin-bottom: 12px;
+      position: relative;
     }
-    .control-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .filter-label {
+      font-size: 11px; color: var(--muted); font-weight: 600;
+      margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+    }
+    .filter-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    }
     select, input {
       background: var(--card-2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 8px 12px; font-size: 13px;
+      border-radius: 9px; padding: 8px 10px; font-size: 12.5px; outline: none;
     }
+    select:focus, input:focus { border-color: var(--sky); }
     button {
       border: 1px solid var(--border); background: var(--card-2); color: var(--text);
-      border-radius: 10px; padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+      border-radius: 9px; padding: 8px 12px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
     button:hover { filter: brightness(1.08); }
-    .btn-primary { background: var(--blue); border-color: #0ea5e9; color: #fff; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--blue); border-color: #3b82f6; color: #fff; }
     .btn-green { background: #059669; border-color: #10b981; color: #fff; }
-    .btn-archive {
-      background: #451a03; border-color: #d97706; color: #fde68a; font-weight: 700;
+    .btn-archive { background: #451a03; border-color: #d97706; color: #fde68a; font-weight: 700; }
+    .btn-pill-active {
+      background: rgba(37, 99, 235, 0.22); border-color: #3b82f6; color: #93c5fd;
     }
+
+    /* Square Calendar Popup */
+    .calendar-wrap { position: relative; display: inline-block; }
+    .calendar-popup {
+      position: absolute; top: calc(100% + 8px); left: 0; z-index: 2000;
+      width: 280px; background: #0b1627; border: 1px solid #264066;
+      border-radius: 14px; padding: 12px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+    }
+    .cal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px;
+    }
+    .cal-month-title { font-size: 13.5px; font-weight: 700; color: var(--text); }
+    .cal-nav-btn {
+      width: 28px; height: 28px; padding: 0; border-radius: 8px;
+      background: var(--card-2); border: 1px solid var(--border); color: var(--text);
+      font-size: 14px;
+    }
+    .cal-weekdays, .cal-days {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center;
+    }
+    .cal-weekdays div {
+      font-size: 11px; color: var(--muted); font-weight: 600; padding: 3px 0;
+    }
+    .cal-day {
+      height: 34px; border-radius: 8px; border: 1px solid transparent;
+      background: transparent; color: var(--text); font-size: 12.5px; font-weight: 500;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      position: relative; padding: 0; cursor: pointer;
+    }
+    .cal-day:hover { background: var(--card-2); border-color: var(--border); }
+    .cal-day.empty { pointer-events: none; }
+    .cal-day.today { border-color: rgba(56, 189, 248, 0.55); }
+    .cal-day.selected {
+      background: var(--blue); border-color: #60a5fa; color: #fff; font-weight: 700;
+    }
+    .cal-dot {
+      width: 4px; height: 4px; border-radius: 50%; background: #10b981;
+      margin-top: 2px;
+    }
+    .cal-day.selected .cal-dot { background: #ffffff; }
+    .cal-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border);
+      font-size: 11px; color: var(--muted);
+    }
+
+    /* Compact KPI Grid (2 cols on mobile, 5 on wide desktop) */
     .kpi-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
-      gap: 12px; margin-bottom: 14px;
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px;
+    }
+    @media (min-width: 960px) {
+      .kpi-grid { grid-template-columns: repeat(5, 1fr); }
     }
     .kpi {
       background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 16px;
+      border-radius: 13px; padding: 13px 14px;
     }
-    .kpi-title { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
-    .kpi-val { font-size: 28px; font-weight: 800; }
-    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .kpi-wide { grid-column: span 2; }
+    @media (min-width: 960px) {
+      .kpi-wide { grid-column: span 1; }
+    }
+    .kpi-title { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    .kpi-val { font-size: 24px; font-weight: 800; line-height: 1.1; }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 5px; }
+
+    /* Toolbar & Scanner */
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
     .panel {
       background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 16px; margin-bottom: 14px;
+      border-radius: 14px; padding: 13px 14px; margin-bottom: 12px;
     }
-    .login-box { max-width: 420px; margin: 40px auto; }
-    .login-box input { width: 100%; margin-bottom: 10px; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .scanner-row {
+      display: flex; gap: 8px; align-items: center;
+    }
+    .scanner-row input { flex: 1; min-width: 0; }
+
+    /* Table */
+    .table-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 8px; margin-bottom: 10px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     th, td {
-      text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border);
+      text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border);
+      white-space: nowrap;
     }
-    th { color: var(--muted); font-size: 12px; }
+    th { color: var(--muted); font-size: 11.5px; font-weight: 600; }
+    .status-pill {
+      display: inline-block; padding: 3px 8px; border-radius: 6px;
+      font-size: 11px; font-weight: 700;
+    }
+    .st-done { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .st-pending { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+
+    /* Login */
+    .login-box { max-width: 400px; margin: 48px auto; }
+    .login-box input { width: 100%; margin-bottom: 10px; padding: 10px 12px; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -96,12 +191,17 @@
   <div class="container">
     <!-- Login Screen -->
     <div id="loginView" class="panel login-box">
-      <h2 style="margin:0 0 6px;">eDelivery BTS Pro Login</h2>
-      <p class="sub" style="margin:0 0 14px;">Sign in to access station operations, scanning, upload & archive.</p>
-      <input id="loginUsername" type="text" placeholder="Username" />
-      <input id="loginPassword" type="password" placeholder="Password" />
-      <button id="btnLogin" class="btn-primary" style="width:100%;" onclick="handleLogin()">Login</button>
-      <div id="loginError" style="color:#f87171;font-size:13px;margin-top:10px;"></div>
+      <div class="brand" style="margin-bottom:14px;">
+        <div class="logo">eD</div>
+        <div>
+          <div style="font-size:16px;font-weight:700;">eDelivery BTS Pro Login</div>
+          <div class="sub">Station operations, scanning, upload & archive</div>
+        </div>
+      </div>
+      <input id="loginUsername" type="text" placeholder="Username" autocomplete="username" />
+      <input id="loginPassword" type="password" placeholder="Password" autocomplete="current-password" />
+      <button id="btnLogin" class="btn-primary" style="width:100%;padding:10px;" onclick="handleLogin()">Login</button>
+      <div id="loginError" style="color:#f87171;font-size:12.5px;margin-top:10px;"></div>
     </div>
 
     <!-- Main Dashboard -->
@@ -110,46 +210,64 @@
         <div class="brand">
           <div class="logo">eD</div>
           <div>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <strong>eDelivery BTS Pro Master</strong>
+            <div class="brand-title">
+              <span>eDelivery BTS Pro Master</span>
               <span class="badge">v15.22 CLEAN-MATCH</span>
             </div>
             <div id="userMetaText" class="sub">Loading user...</div>
           </div>
         </div>
-        <div class="control-group">
+        <div class="top-actions">
           <span id="bgSyncStatusText" class="badge">● Online</span>
           <button onclick="handleLogout()">Logout</button>
         </div>
       </div>
 
-      <div class="controls">
-        <div class="control-group">
-          <span class="sub">Station:</span>
+      <!-- Compact Filter & Square Calendar Bar -->
+      <div class="filter-card">
+        <div class="filter-label">📅 Filter &amp; Date</div>
+        <div class="filter-row">
           <select id="stationFilter" onchange="refreshDashboardData(true)">
             <option value="STN_20261209_224824">STXA-PANDESARA</option>
           </select>
-          <span class="sub">Date:</span>
-          <select id="dateFilter" onchange="renderDashboard()">
-            <option value="ALL">All Dates</option>
-          </select>
-        </div>
-        <div class="control-group">
-          <span id="scopeLabel" class="sub">Scope: STXA-PANDESARA</span>
-          <button class="btn-primary" onclick="refreshDashboardData(true)">↻ Sync Data</button>
+
+          <div class="calendar-wrap">
+            <button id="btnDatePicker" type="button" onclick="toggleCalendarPopup(event)">
+              📅 <span id="selectedDateLabel">All Dates</span> ▾
+            </button>
+            <div id="calendarPopup" class="calendar-popup hidden" onclick="event.stopPropagation()">
+              <div class="cal-header">
+                <button type="button" class="cal-nav-btn" onclick="changeCalMonth(-1)">‹</button>
+                <div id="calMonthTitle" class="cal-month-title">December 2026</div>
+                <button type="button" class="cal-nav-btn" onclick="changeCalMonth(1)">›</button>
+              </div>
+              <div class="cal-weekdays">
+                <div>Mo</div><div>Tu</div><div>We</div><div>Th</div><div>Fr</div><div>Sa</div><div>Su</div>
+              </div>
+              <div id="calDaysGrid" class="cal-days"></div>
+              <div class="cal-footer">
+                <span><span style="color:#10b981;">●</span> Data available</span>
+                <button type="button" style="padding:4px 8px;font-size:11px;" onclick="selectTodayDate()">Today</button>
+              </div>
+            </div>
+          </div>
+
+          <button id="btnAllDates" type="button" class="btn-pill-active" onclick="selectAllDates()">✓ All Dates</button>
+          <button class="btn-primary" type="button" onclick="refreshDashboardData(true)">↻ Sync</button>
         </div>
       </div>
 
+      <!-- Compact KPI Grid -->
       <div class="kpi-grid">
         <div class="kpi">
-          <div class="kpi-title" style="color:#38bdf8;">Today Fresh Pickup Uploaded</div>
-          <div id="kpiUploaded" class="kpi-val" style="color:#38bdf8;">0</div>
+          <div class="kpi-title" style="color:var(--sky);">Today Fresh Pickup</div>
+          <div id="kpiUploaded" class="kpi-val" style="color:var(--sky);">0</div>
           <div id="kpiUploadedSub" class="kpi-sub">Fresh Value: ₹0</div>
         </div>
         <div class="kpi">
-          <div class="kpi-title" style="color:#c084fc;">Yesterday Carry-Fwd</div>
-          <div id="kpiCarryFwd" class="kpi-val" style="color:#c084fc;">0</div>
-          <div class="kpi-sub">Old Risk: ₹0</div>
+          <div class="kpi-title" style="color:var(--purple);">Carry-Fwd</div>
+          <div id="kpiCarryFwd" class="kpi-val" style="color:var(--purple);">0</div>
+          <div class="kpi-sub">Pending Carry-Forward</div>
         </div>
         <div class="kpi">
           <div class="kpi-title">Grand Total Active</div>
@@ -159,51 +277,48 @@
         <div class="kpi">
           <div class="kpi-title" style="color:#34d399;">BTS Verified</div>
           <div id="kpiBtsDone" class="kpi-val" style="color:#34d399;">0</div>
-          <div id="kpiBtsRate" class="kpi-sub">0.0% of Today Fresh</div>
+          <div id="kpiBtsRate" class="kpi-sub">0.0% Verified</div>
         </div>
-        <div class="kpi">
-          <div class="kpi-title" style="color:#f87171;">Pending BTS (₹1+)</div>
-          <div id="kpiPending" class="kpi-val" style="color:#f87171;">0</div>
+        <div class="kpi kpi-wide">
+          <div class="kpi-title" style="color:var(--red);">Pending BTS (₹1+)</div>
+          <div id="kpiPending" class="kpi-val" style="color:var(--red);">0</div>
           <div id="kpiPendingRisk" class="kpi-sub">Risk: ₹0</div>
         </div>
       </div>
 
+      <!-- Compact Action Toolbar -->
       <div class="toolbar">
-        <button class="btn-green" onclick="focusScanner()">⚡ Live Scanner (Instant PC & Mobile)</button>
+        <button class="btn-green" type="button" onclick="focusScanner()">⚡ Live Scanner</button>
         <button id="btnManualArchive" class="btn-archive" type="button" onclick="triggerManualArchive()">📦 Archive (&gt;10k)</button>
-        <label class="btn-primary" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:600;">
-          📤 Upload MPD JSON/CSV
+        <label class="btn-primary" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0;border-radius:9px;padding:8px 12px;font-size:12.5px;font-weight:600;">
+          📤 Upload MPD
           <input id="mpdFileInput" type="file" accept=".json,.csv" class="hidden" onchange="handleMpdFileSelect(event)" />
         </label>
       </div>
 
+      <!-- Instant Scanner Box -->
       <div class="panel">
-        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
-          <div>
-            <strong>Instant Barcode / QR Scanner</strong>
-            <div class="sub">PC USB scanner presses Enter automatically; mobile can type or paste AWB/Tracking ID.</div>
-          </div>
-          <div class="control-group">
-            <input id="manualBarcodeInput" type="text" placeholder="Scan or enter Tracking ID..." style="min-width:260px;" />
-            <button class="btn-green" onclick="submitManualScanInput()">Scan</button>
-          </div>
+        <div class="scanner-row">
+          <input id="manualBarcodeInput" type="text" placeholder="Scan or enter Tracking ID..." />
+          <button class="btn-green" type="button" onclick="submitManualScanInput()">Scan</button>
         </div>
       </div>
 
+      <!-- Shipment Records Table -->
       <div class="panel">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
-          <strong>Shipment Records</strong>
-          <input id="searchBox" type="text" placeholder="Search Tracking ID, Seller, Associate..." oninput="renderDashboard()" style="min-width:240px;" />
+        <div class="table-header">
+          <strong id="recordsHeaderTitle" style="font-size:13.5px;">Shipment Records (0)</strong>
+          <input id="searchBox" type="text" placeholder="Search Tracking ID, Seller, Associate..." oninput="renderDashboard()" style="min-width:210px;flex:1;max-width:300px;" />
         </div>
-        <div style="overflow-x:auto;">
+        <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>Tracking ID</th>
                 <th>Associate</th>
                 <th>Seller</th>
-                <th>Amount</th>
-                <th>BTS Status</th>
+                <th>Price</th>
+                <th>Status</th>
                 <th>Scan Time</th>
                 <th>Date</th>
               </tr>
@@ -234,12 +349,27 @@
     } catch (e) {}
 
     let allParcels = [];
-    let availableDates = [];
-    let dateSummaryData = {};
+    let validDatesSet = new Set();
+    let serverTodayIso = "";
+    let selectedDateIso = "ALL"; // "ALL" or "YYYY-MM-DD"
+    let calViewYear = new Date().getFullYear();
+    let calViewMonth = new Date().getMonth(); // 0-11
+
     let scanSyncTimer = null;
     let lastScannedCode = "";
     let lastScannedAt = 0;
     let isSyncingQueue = false;
+
+    function isStrictIsoDate_(val) {
+      return /^\d{4}-\d{2}-\d{2}$/.test(String(val || "").trim());
+    }
+
+    function formatDisplayDate_(isoStr) {
+      if (!isStrictIsoDate_(isoStr)) return "All Dates";
+      const parts = isoStr.split("-");
+      const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      return dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    }
 
     async function apiCall(action, data) {
       const body = Object.assign({}, data || {}, {
@@ -259,7 +389,7 @@
         } catch (parseErr) {
           return {
             success: false,
-            error: "Invalid JSON response from Apps Script. Check deployment access ('Anyone') & new version."
+            error: "Invalid JSON from Apps Script. Check deployment access ('Anyone') & new version."
           };
         }
         if (json && json.unauthorized) {
@@ -353,6 +483,111 @@
       );
     }
 
+    /* Square Calendar Logic */
+    function toggleCalendarPopup(e) {
+      if (e) e.stopPropagation();
+      const pop = document.getElementById("calendarPopup");
+      if (pop.classList.contains("hidden")) {
+        if (isStrictIsoDate_(selectedDateIso)) {
+          const p = selectedDateIso.split("-");
+          calViewYear = Number(p[0]);
+          calViewMonth = Number(p[1]) - 1;
+        } else if (isStrictIsoDate_(serverTodayIso)) {
+          const p = serverTodayIso.split("-");
+          calViewYear = Number(p[0]);
+          calViewMonth = Number(p[1]) - 1;
+        }
+        renderCalendarGrid();
+        pop.classList.remove("hidden");
+      } else {
+        pop.classList.add("hidden");
+      }
+    }
+
+    function closeCalendarPopup() {
+      const pop = document.getElementById("calendarPopup");
+      if (pop) pop.classList.add("hidden");
+    }
+
+    function changeCalMonth(delta) {
+      calViewMonth += delta;
+      if (calViewMonth < 0) { calViewMonth = 11; calViewYear--; }
+      if (calViewMonth > 11) { calViewMonth = 0; calViewYear++; }
+      renderCalendarGrid();
+    }
+
+    function renderCalendarGrid() {
+      const monthNames = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+      ];
+      document.getElementById("calMonthTitle").textContent = monthNames[calViewMonth] + " " + calViewYear;
+
+      const firstDay = new Date(calViewYear, calViewMonth, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7; // Monday = 0
+      const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+
+      let html = "";
+      for (let i = 0; i < startOffset; i++) {
+        html += "<div class=\"cal-day empty\"></div>";
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const mm = ("0" + (calViewMonth + 1)).slice(-2);
+        const dd = ("0" + d).slice(-2);
+        const iso = calViewYear + "-" + mm + "-" + dd;
+        const hasData = validDatesSet.has(iso);
+        const isSelected = (selectedDateIso === iso);
+        const isToday = (serverTodayIso === iso);
+
+        const cls = "cal-day" + (isSelected ? " selected" : "") + (isToday ? " today" : "");
+        html += "<button type=\"button\" class=\"" + cls + "\" onclick=\"selectCalendarDate('" + iso + "')\">" +
+          "<span>" + d + "</span>" +
+          (hasData ? "<span class=\"cal-dot\"></span>" : "") +
+          "</button>";
+      }
+
+      document.getElementById("calDaysGrid").innerHTML = html;
+    }
+
+    function updateDateFilterButtons_() {
+      const lbl = document.getElementById("selectedDateLabel");
+      const allBtn = document.getElementById("btnAllDates");
+      if (selectedDateIso === "ALL") {
+        lbl.textContent = isStrictIsoDate_(serverTodayIso) ? formatDisplayDate_(serverTodayIso) : "Select Date";
+        allBtn.classList.add("btn-pill-active");
+      } else {
+        lbl.textContent = formatDisplayDate_(selectedDateIso);
+        allBtn.classList.remove("btn-pill-active");
+      }
+    }
+
+    function selectCalendarDate(iso) {
+      if (!isStrictIsoDate_(iso)) return;
+      selectedDateIso = iso;
+      updateDateFilterButtons_();
+      closeCalendarPopup();
+      renderDashboard();
+    }
+
+    function selectAllDates() {
+      selectedDateIso = "ALL";
+      updateDateFilterButtons_();
+      closeCalendarPopup();
+      renderDashboard();
+    }
+
+    function selectTodayDate() {
+      if (isStrictIsoDate_(serverTodayIso)) {
+        selectCalendarDate(serverTodayIso);
+      } else {
+        const now = new Date();
+        const iso = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2) + "-" + ("0" + now.getDate()).slice(-2);
+        selectCalendarDate(iso);
+      }
+    }
+
+    /* Scanner & Sync */
     function focusScanner() {
       const inp = document.getElementById("manualBarcodeInput");
       if (inp) {
@@ -404,7 +639,7 @@
       });
       saveScanQueue_(queue);
 
-      setSyncStatusText_("Scanned " + cleanCode + " (" + nextStatus + ") • " + queue.length + " queued", false);
+      setSyncStatusText_("Scanned " + cleanCode + " • " + queue.length + " queued", false);
       renderDashboard();
       scheduleQueueSync_();
     }
@@ -420,7 +655,7 @@
       if (isSyncingQueue) return;
       const queue = loadScanQueue_();
       if (!queue.length) {
-        setSyncStatusText_("● Online • Synced", false);
+        setSyncStatusText_("● Online", false);
         if (forceFullRefreshAfter) await refreshDashboardData(true);
         return;
       }
@@ -430,13 +665,13 @@
       try {
         const res = await apiCall("syncOfflineScans", { scans: batch });
         if (!res || !res.success) {
-          setSyncStatusText_("Sync pending: " + ((res && res.error) || "Retrying..."), true);
+          setSyncStatusText_("Sync pending...", true);
           return;
         }
         const remaining = loadScanQueue_().slice(batch.length);
         saveScanQueue_(remaining);
         if (remaining.length === 0) {
-          setSyncStatusText_("● Online • Synced", false);
+          setSyncStatusText_("● Online", false);
         } else {
           setSyncStatusText_("Synced " + (res.updated || 0) + " • " + remaining.length + " left", false);
           scheduleQueueSync_();
@@ -449,6 +684,7 @@
       }
     }
 
+    /* Upload MPD */
     function handleMpdFileSelect(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
@@ -522,6 +758,7 @@
       await refreshDashboardData(true);
     }
 
+    /* Manual Archive */
     async function triggerManualArchive() {
       const btn = document.getElementById("btnManualArchive");
       const orig = btn ? btn.textContent : "";
@@ -542,6 +779,7 @@
       }
     }
 
+    /* Dashboard Sync & Render */
     async function refreshDashboardData(forceNetwork) {
       setSyncStatusText_("Syncing...", false);
       const res = await apiCall("getDashboardData", { forceRefresh: Boolean(forceNetwork) });
@@ -549,9 +787,20 @@
         setSyncStatusText_("Sync failed", true);
         return null;
       }
+
       allParcels = Array.isArray(res.parcels) ? res.parcels : [];
-      availableDates = Array.isArray(res.availableDates) ? res.availableDates : [];
-      dateSummaryData = res.dateSummary || {};
+      serverTodayIso = isStrictIsoDate_(res.todayDate) ? res.todayDate : "";
+
+      // Strictly keep ONLY YYYY-MM-DD dates (filters out any stray names/text)
+      validDatesSet = new Set();
+      if (Array.isArray(res.availableDates)) {
+        res.availableDates.forEach(function(d) {
+          if (isStrictIsoDate_(d)) validDatesSet.add(d);
+        });
+      }
+      allParcels.forEach(function(p) {
+        if (isStrictIsoDate_(p.recordDate)) validDatesSet.add(p.recordDate);
+      });
 
       if (Array.isArray(res.stationsList) && res.stationsList.length > 0) {
         const stSel = document.getElementById("stationFilter");
@@ -564,21 +813,7 @@
         }
       }
 
-      const dtSel = document.getElementById("dateFilter");
-      const prevDt = dtSel.value;
-      dtSel.innerHTML = "<option value=\"ALL\">All Dates</option>" + availableDates.map(function(d) {
-        return "<option value=\"" + d + "\">" + d + "</option>";
-      }).join("");
-      if (prevDt && Array.from(dtSel.options).some(function(o) { return o.value === prevDt; })) {
-        dtSel.value = prevDt;
-      } else if (res.todayDate) {
-        dtSel.value = res.todayDate;
-      }
-
-      document.getElementById("scopeLabel").textContent =
-        "Scope: " + (document.getElementById("stationFilter").selectedOptions[0]?.text || "") +
-        " • Date: " + (dtSel.value || "");
-
+      updateDateFilterButtons_();
       renderDashboard();
       const qLen = loadScanQueue_().length;
       setSyncStatusText_(qLen > 0 ? "● Online (" + qLen + " queued)" : "● Online", false);
@@ -586,11 +821,10 @@
     }
 
     function renderDashboard() {
-      const selDate = document.getElementById("dateFilter").value;
       const q = document.getElementById("searchBox").value.trim().toUpperCase();
 
       const filtered = allParcels.filter(function(p) {
-        if (selDate && selDate !== "ALL" && p.recordDate !== selDate) return false;
+        if (selectedDateIso !== "ALL" && p.recordDate !== selectedDateIso) return false;
         if (!q) return true;
         return (
           String(p.trackingId || "").toUpperCase().indexOf(q) !== -1 ||
@@ -619,14 +853,17 @@
       }
 
       document.getElementById("kpiUploaded").textContent = filtered.length.toLocaleString("en-IN");
+      document.getElementById("kpiUploadedSub").textContent = "Fresh Value: ₹" + totalVal.toLocaleString("en-IN");
       document.getElementById("kpiCarryFwd").textContent = cfCount.toLocaleString("en-IN");
       document.getElementById("kpiTotalActive").textContent = allParcels.length.toLocaleString("en-IN");
       document.getElementById("kpiTotalValue").textContent = "Total Value: ₹" + totalVal.toLocaleString("en-IN");
       document.getElementById("kpiBtsDone").textContent = doneCount.toLocaleString("en-IN");
       const rate = filtered.length > 0 ? ((doneCount / filtered.length) * 100).toFixed(1) : "0.0";
-      document.getElementById("kpiBtsRate").textContent = rate + "% of Today Fresh";
+      document.getElementById("kpiBtsRate").textContent = rate + "% Verified";
       document.getElementById("kpiPending").textContent = pendingCount.toLocaleString("en-IN");
       document.getElementById("kpiPendingRisk").textContent = "Risk: ₹" + pendingVal.toLocaleString("en-IN");
+      document.getElementById("recordsHeaderTitle").textContent =
+        "Shipment Records (" + filtered.length.toLocaleString("en-IN") + " Active)";
 
       const tbody = document.getElementById("parcelsTableBody");
       const rowsToShow = filtered.slice(0, 200);
@@ -637,15 +874,15 @@
 
       tbody.innerHTML = rowsToShow.map(function(p) {
         const done = isCompletedStatusJs_(p.btsStatus);
-        const stStyle = done ? "color:#34d399;font-weight:700;" : "color:#fbbf24;font-weight:700;";
+        const badgeCls = done ? "status-pill st-done" : "status-pill st-pending";
         return "<tr>" +
           "<td><strong>" + (p.trackingId || "") + "</strong></td>" +
           "<td>" + (p.associateName || "") + "</td>" +
           "<td>" + (p.sellerName || "") + "</td>" +
           "<td>₹" + Number(p.amount || 0).toLocaleString("en-IN") + "</td>" +
-          "<td style=\"" + stStyle + "\">" + (p.btsStatus || "Pending") + "</td>" +
+          "<td><span class=\"" + badgeCls + "\">" + (p.btsStatus || "Pending") + "</span></td>" +
           "<td>" + (p.scanTime || "-") + "</td>" +
-          "<td>" + (p.recordDate || "") + "</td>" +
+          "<td>" + (isStrictIsoDate_(p.recordDate) ? p.recordDate : "-") + "</td>" +
           "</tr>";
       }).join("");
     }
@@ -656,17 +893,21 @@
       const accent = type === "error" ? "#dc2626" : "#16a34a";
       const box = document.createElement("div");
       box.id = "edStatusPopup";
-      box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;";
+      box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.65);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;";
       box.innerHTML =
         "<div style=\"background:#0e1b2e;color:#f8fafc;border:1px solid #1e3352;max-width:440px;width:100%;border-radius:12px;padding:20px;border-top:5px solid " + accent + ";\">" +
-          "<h3 style=\"margin:0 0 10px;font-size:18px;color:" + accent + ";\">" + title + "</h3>" +
-          "<pre style=\"margin:0 0 16px;white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.5;\">" + message + "</pre>" +
+          "<h3 style=\"margin:0 0 10px;font-size:17px;color:" + accent + ";\">" + title + "</h3>" +
+          "<pre style=\"margin:0 0 16px;white-space:pre-wrap;font-family:inherit;font-size:13.5px;line-height:1.5;\">" + message + "</pre>" +
           "<div style=\"text-align:right;\">" +
             "<button type=\"button\" onclick=\"document.getElementById('edStatusPopup').remove()\" style=\"padding:8px 18px;border:none;border-radius:8px;background:" + accent + ";color:#fff;font-weight:600;cursor:pointer;\">OK</button>" +
           "</div>" +
         "</div>";
       document.body.appendChild(box);
     }
+
+    document.addEventListener("click", function() {
+      closeCalendarPopup();
+    });
 
     document.addEventListener("DOMContentLoaded", function() {
       const scanInput = document.getElementById("manualBarcodeInput");
@@ -689,5 +930,3 @@
   </script>
 </body>
 </html>
-
-
