@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>eDelivery BTS Pro Master</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #07101d;
@@ -58,10 +59,6 @@
       background: var(--card); border: 1px solid var(--border);
       border-radius: 14px; padding: 11px 13px; margin-bottom: 12px;
       position: relative;
-    }
-    .filter-label {
-      font-size: 11px; color: var(--muted); font-weight: 600;
-      margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
     }
     .filter-row {
       display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
@@ -132,7 +129,7 @@
       font-size: 11px; color: var(--muted);
     }
 
-    /* Compact KPI Grid (2 cols on mobile, 5 on wide desktop) */
+    /* Compact KPI Grid */
     .kpi-grid {
       display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px;
     }
@@ -151,35 +148,53 @@
     .kpi-val { font-size: 24px; font-weight: 800; line-height: 1.1; }
     .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 5px; }
 
-    /* Toolbar & Scanner */
+    /* Toolbar & Panels */
     .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
     .panel {
       background: var(--card); border: 1px solid var(--border);
       border-radius: 14px; padding: 13px 14px; margin-bottom: 12px;
     }
-    .scanner-row {
-      display: flex; gap: 8px; align-items: center;
-    }
+    .scanner-row { display: flex; gap: 8px; align-items: center; }
     .scanner-row input { flex: 1; min-width: 0; }
 
-    /* Table */
+    /* Tables */
     .table-header {
       display: flex; flex-wrap: wrap; justify-content: space-between;
       align-items: center; gap: 8px; margin-bottom: 10px;
     }
-    .table-wrap { overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     th, td {
-      text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border);
+      text-align: left; padding: 8px; border-bottom: 1px solid var(--border);
       white-space: nowrap;
     }
-    th { color: var(--muted); font-size: 11.5px; font-weight: 600; }
+    th {
+      color: var(--muted); font-size: 11.5px; font-weight: 600;
+      position: sticky; top: 0; background: var(--card); z-index: 1;
+    }
     .status-pill {
       display: inline-block; padding: 3px 8px; border-radius: 6px;
       font-size: 11px; font-weight: 700;
     }
     .st-done { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
     .st-pending { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 9990; padding: 16px;
+    }
+    .modal-box {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; width: 100%; max-width: 440px; padding: 18px;
+      max-height: 90vh; overflow-y: auto;
+    }
+    .modal-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .modal-tabs button { flex: 1; }
+    .form-field { margin-bottom: 10px; }
+    .form-field label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+    .form-field input, .form-field select { width: 100%; }
 
     /* Login */
     .login-box { max-width: 400px; margin: 48px auto; }
@@ -195,7 +210,7 @@
         <div class="logo">eD</div>
         <div>
           <div style="font-size:16px;font-weight:700;">eDelivery BTS Pro Login</div>
-          <div class="sub">Station operations, scanning, upload & archive</div>
+          <div class="sub">Station operations, scanning, upload &amp; archive</div>
         </div>
       </div>
       <input id="loginUsername" type="text" placeholder="Username" autocomplete="username" />
@@ -212,7 +227,7 @@
           <div>
             <div class="brand-title">
               <span>eDelivery BTS Pro Master</span>
-              <span class="badge">v15.22 CLEAN-MATCH</span>
+              <span class="badge">v15.30 FAST</span>
             </div>
             <div id="userMetaText" class="sub">Loading user...</div>
           </div>
@@ -225,7 +240,6 @@
 
       <!-- Compact Filter & Square Calendar Bar -->
       <div class="filter-card">
-        <div class="filter-label">📅 Filter &amp; Date</div>
         <div class="filter-row">
           <select id="stationFilter" onchange="refreshDashboardData(true)">
             <option value="STN_20261209_224824">STXA-PANDESARA</option>
@@ -233,7 +247,7 @@
 
           <div class="calendar-wrap">
             <button id="btnDatePicker" type="button" onclick="toggleCalendarPopup(event)">
-              📅 <span id="selectedDateLabel">All Dates</span> ▾
+              📅 <span id="selectedDateLabel">Today</span> ▾
             </button>
             <div id="calendarPopup" class="calendar-popup hidden" onclick="event.stopPropagation()">
               <div class="cal-header">
@@ -252,7 +266,7 @@
             </div>
           </div>
 
-          <button id="btnAllDates" type="button" class="btn-pill-active" onclick="selectAllDates()">✓ All Dates</button>
+          <button id="btnAllDates" type="button" onclick="selectAllDates()">All Dates</button>
           <button class="btn-primary" type="button" onclick="refreshDashboardData(true)">↻ Sync</button>
         </div>
       </div>
@@ -260,17 +274,17 @@
       <!-- Compact KPI Grid -->
       <div class="kpi-grid">
         <div class="kpi">
-          <div class="kpi-title" style="color:var(--sky);">Today Fresh Pickup</div>
+          <div class="kpi-title" style="color:var(--sky);">Fresh Pickup Uploaded</div>
           <div id="kpiUploaded" class="kpi-val" style="color:var(--sky);">0</div>
-          <div id="kpiUploadedSub" class="kpi-sub">Fresh Value: ₹0</div>
+          <div id="kpiUploadedSub" class="kpi-sub">Value: ₹0</div>
         </div>
         <div class="kpi">
-          <div class="kpi-title" style="color:var(--purple);">Carry-Fwd</div>
+          <div class="kpi-title" style="color:var(--purple);">Carry-Fwd Pending</div>
           <div id="kpiCarryFwd" class="kpi-val" style="color:var(--purple);">0</div>
-          <div class="kpi-sub">Pending Carry-Forward</div>
+          <div class="kpi-sub">Previous Dates</div>
         </div>
         <div class="kpi">
-          <div class="kpi-title">Grand Total Active</div>
+          <div class="kpi-title">Total Loaded</div>
           <div id="kpiTotalActive" class="kpi-val">0</div>
           <div id="kpiTotalValue" class="kpi-sub">Total Value: ₹0</div>
         </div>
@@ -280,7 +294,7 @@
           <div id="kpiBtsRate" class="kpi-sub">0.0% Verified</div>
         </div>
         <div class="kpi kpi-wide">
-          <div class="kpi-title" style="color:var(--red);">Pending BTS (₹1+)</div>
+          <div class="kpi-title" style="color:var(--red);">Pending BTS</div>
           <div id="kpiPending" class="kpi-val" style="color:var(--red);">0</div>
           <div id="kpiPendingRisk" class="kpi-sub">Risk: ₹0</div>
         </div>
@@ -288,12 +302,14 @@
 
       <!-- Compact Action Toolbar -->
       <div class="toolbar">
-        <button class="btn-green" type="button" onclick="focusScanner()">⚡ Live Scanner</button>
-        <button id="btnManualArchive" class="btn-archive" type="button" onclick="triggerManualArchive()">📦 Archive (&gt;10k)</button>
+        <button class="btn-green" type="button" onclick="focusScanner()">⚡ Scanner</button>
         <label class="btn-primary" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0;border-radius:9px;padding:8px 12px;font-size:12.5px;font-weight:600;">
           📤 Upload MPD
           <input id="mpdFileInput" type="file" accept=".json,.csv" class="hidden" onchange="handleMpdFileSelect(event)" />
         </label>
+        <button type="button" onclick="downloadExcelReport()">📥 Excel</button>
+        <button id="btnManualArchive" class="btn-archive" type="button" onclick="triggerManualArchive()">📦 Archive (&gt;10k)</button>
+        <button id="btnAdminPanel" class="hidden" type="button" onclick="openAdminModal()">⚙️ Admin</button>
       </div>
 
       <!-- Instant Scanner Box -->
@@ -304,11 +320,33 @@
         </div>
       </div>
 
+      <!-- Pending BTS — Associate Summary -->
+      <div class="panel">
+        <div class="table-header">
+          <strong id="pendingAssocTitle" style="font-size:13.5px;color:#fbbf24;">Pending BTS — Pickup Associate Summary (0)</strong>
+        </div>
+        <div class="table-wrap" style="max-height:240px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Pickup Associate Name</th>
+                <th>Driver / Associate ID</th>
+                <th>Pending Count</th>
+                <th>Total Value (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="pendingAssocBody">
+              <tr><td colspan="4" class="sub">No pending shipments.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- Shipment Records Table -->
       <div class="panel">
         <div class="table-header">
           <strong id="recordsHeaderTitle" style="font-size:13.5px;">Shipment Records (0)</strong>
-          <input id="searchBox" type="text" placeholder="Search Tracking ID, Seller, Associate..." oninput="renderDashboard()" style="min-width:210px;flex:1;max-width:300px;" />
+          <input id="searchBox" type="text" placeholder="Search Tracking ID, Seller, Associate..." oninput="renderDashboard()" style="min-width:200px;flex:1;max-width:300px;" />
         </div>
         <div class="table-wrap">
           <table>
@@ -316,18 +354,82 @@
               <tr>
                 <th>Tracking ID</th>
                 <th>Associate</th>
+                <th>Driver ID</th>
                 <th>Seller</th>
-                <th>Price</th>
+                <th>Value</th>
                 <th>Status</th>
                 <th>Scan Time</th>
                 <th>Date</th>
               </tr>
             </thead>
             <tbody id="parcelsTableBody">
-              <tr><td colspan="7" class="sub">No records loaded yet.</td></tr>
+              <tr><td colspan="8" class="sub">No records loaded yet.</td></tr>
             </tbody>
           </table>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Modal (Add Station & Add User) -->
+  <div id="adminModal" class="modal-backdrop hidden" onclick="closeAdminModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <strong style="font-size:15px;">⚙️ Admin Management</strong>
+        <button type="button" style="padding:4px 10px;" onclick="closeAdminModal()">✕</button>
+      </div>
+      <div class="modal-tabs">
+        <button id="tabBtnUser" type="button" class="btn-primary" onclick="switchAdminTab('user')">+ Add User</button>
+        <button id="tabBtnStation" type="button" onclick="switchAdminTab('station')">+ Add Station</button>
+      </div>
+
+      <!-- Add User Form -->
+      <div id="adminUserForm">
+        <div class="form-field">
+          <label>Full Name</label>
+          <input id="nuFullName" type="text" placeholder="e.g. Rahul Sharma" />
+        </div>
+        <div class="form-field">
+          <label>Username</label>
+          <input id="nuUsername" type="text" placeholder="e.g. rahul_scan" />
+        </div>
+        <div class="form-field">
+          <label>Password</label>
+          <input id="nuPassword" type="text" placeholder="Enter password" />
+        </div>
+        <div class="form-field">
+          <label>Role</label>
+          <select id="nuRole">
+            <option value="Scanner">Scanner (Scanning Staff)</option>
+            <option value="DA">DA (Pickup Associate)</option>
+            <option value="SubAdmin">SubAdmin</option>
+            <option value="Admin">Admin</option>
+            <option value="SuperAdmin">SuperAdmin</option>
+            <option value="MasterAdmin">MasterAdmin</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Driver / Associate ID (Optional)</label>
+          <input id="nuAssocId" type="text" placeholder="e.g. DA102" />
+        </div>
+        <div class="form-field">
+          <label>Station</label>
+          <select id="nuStationId"></select>
+        </div>
+        <button class="btn-green" style="width:100%;margin-top:4px;" type="button" onclick="submitNewUser()">Create User</button>
+      </div>
+
+      <!-- Add Station Form -->
+      <div id="adminStationForm" class="hidden">
+        <div class="form-field">
+          <label>Station Name</label>
+          <input id="nsStationName" type="text" placeholder="e.g. STVB-VARACHHA" />
+        </div>
+        <div class="form-field">
+          <label>Station Google Sheet URL or ID (Optional)</label>
+          <input id="nsSheetId" type="text" placeholder="Leave blank to use auto/master sheet" />
+        </div>
+        <button class="btn-green" style="width:100%;margin-top:4px;" type="button" onclick="submitNewStation()">Register Station</button>
       </div>
     </div>
   </div>
@@ -349,11 +451,12 @@
     } catch (e) {}
 
     let allParcels = [];
+    let stationsCache = [];
     let validDatesSet = new Set();
     let serverTodayIso = "";
-    let selectedDateIso = "ALL"; // "ALL" or "YYYY-MM-DD"
+    let selectedDateIso = ""; // defaults to today on first load
     let calViewYear = new Date().getFullYear();
-    let calViewMonth = new Date().getMonth(); // 0-11
+    let calViewMonth = new Date().getMonth();
 
     let scanSyncTimer = null;
     let lastScannedCode = "";
@@ -365,10 +468,16 @@
     }
 
     function formatDisplayDate_(isoStr) {
-      if (!isStrictIsoDate_(isoStr)) return "All Dates";
+      if (!isStrictIsoDate_(isoStr)) return "Today";
       const parts = isoStr.split("-");
       const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
       return dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    }
+
+    function isAdminUser_() {
+      if (!currentUser || !currentUser.role) return false;
+      const r = String(currentUser.role).trim().toUpperCase();
+      return r === "MASTERADMIN" || r === "SUPERADMIN" || r === "ADMIN" || r === "SUBADMIN";
     }
 
     async function apiCall(action, data) {
@@ -439,6 +548,11 @@
         document.getElementById("userMetaText").textContent =
           (currentUser.fullName || currentUser.username) + " (" + (currentUser.role || "User") + " • " + (currentUser.stationId || "") + ")";
       }
+      const adminBtn = document.getElementById("btnAdminPanel");
+      if (adminBtn) {
+        if (isAdminUser_()) adminBtn.classList.remove("hidden");
+        else adminBtn.classList.add("hidden");
+      }
     }
 
     function getActiveStationId_() {
@@ -488,12 +602,9 @@
       if (e) e.stopPropagation();
       const pop = document.getElementById("calendarPopup");
       if (pop.classList.contains("hidden")) {
-        if (isStrictIsoDate_(selectedDateIso)) {
-          const p = selectedDateIso.split("-");
-          calViewYear = Number(p[0]);
-          calViewMonth = Number(p[1]) - 1;
-        } else if (isStrictIsoDate_(serverTodayIso)) {
-          const p = serverTodayIso.split("-");
+        const refDate = isStrictIsoDate_(selectedDateIso) ? selectedDateIso : serverTodayIso;
+        if (isStrictIsoDate_(refDate)) {
+          const p = refDate.split("-");
           calViewYear = Number(p[0]);
           calViewMonth = Number(p[1]) - 1;
         }
@@ -524,7 +635,7 @@
       document.getElementById("calMonthTitle").textContent = monthNames[calViewMonth] + " " + calViewYear;
 
       const firstDay = new Date(calViewYear, calViewMonth, 1);
-      const startOffset = (firstDay.getDay() + 6) % 7; // Monday = 0
+      const startOffset = (firstDay.getDay() + 6) % 7;
       const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
 
       let html = "";
@@ -557,34 +668,106 @@
         lbl.textContent = isStrictIsoDate_(serverTodayIso) ? formatDisplayDate_(serverTodayIso) : "Select Date";
         allBtn.classList.add("btn-pill-active");
       } else {
-        lbl.textContent = formatDisplayDate_(selectedDateIso);
+        lbl.textContent = formatDisplayDate_(selectedDateIso || serverTodayIso);
         allBtn.classList.remove("btn-pill-active");
       }
     }
 
-    function selectCalendarDate(iso) {
+    async function selectCalendarDate(iso) {
       if (!isStrictIsoDate_(iso)) return;
       selectedDateIso = iso;
       updateDateFilterButtons_();
       closeCalendarPopup();
-      renderDashboard();
+      await refreshDashboardData(true);
     }
 
-    function selectAllDates() {
+    async function selectAllDates() {
       selectedDateIso = "ALL";
       updateDateFilterButtons_();
       closeCalendarPopup();
-      renderDashboard();
+      await refreshDashboardData(true);
     }
 
-    function selectTodayDate() {
+    async function selectTodayDate() {
       if (isStrictIsoDate_(serverTodayIso)) {
-        selectCalendarDate(serverTodayIso);
+        await selectCalendarDate(serverTodayIso);
       } else {
         const now = new Date();
         const iso = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2) + "-" + ("0" + now.getDate()).slice(-2);
-        selectCalendarDate(iso);
+        await selectCalendarDate(iso);
       }
+    }
+
+    /* Admin Modal (Add Station / Add User) */
+    function openAdminModal() {
+      const stSel = document.getElementById("nuStationId");
+      stSel.innerHTML = "<option value=\"ALL\">ALL Stations</option>" + stationsCache.map(function(s) {
+        return "<option value=\"" + s.id + "\">" + s.name + "</option>";
+      }).join("");
+      const activeSt = getActiveStationId_();
+      if (activeSt && Array.from(stSel.options).some(function(o) { return o.value === activeSt; })) {
+        stSel.value = activeSt;
+      }
+      document.getElementById("adminModal").classList.remove("hidden");
+    }
+
+    function closeAdminModal() {
+      document.getElementById("adminModal").classList.add("hidden");
+    }
+
+    function switchAdminTab(tab) {
+      const isUser = tab === "user";
+      document.getElementById("adminUserForm").classList.toggle("hidden", !isUser);
+      document.getElementById("adminStationForm").classList.toggle("hidden", isUser);
+      document.getElementById("tabBtnUser").classList.toggle("btn-primary", isUser);
+      document.getElementById("tabBtnStation").classList.toggle("btn-primary", !isUser);
+    }
+
+    async function submitNewUser() {
+      const fullName = document.getElementById("nuFullName").value.trim();
+      const username = document.getElementById("nuUsername").value.trim();
+      const password = document.getElementById("nuPassword").value.trim();
+      const role = document.getElementById("nuRole").value;
+      const associateId = document.getElementById("nuAssocId").value.trim();
+      const stationId = document.getElementById("nuStationId").value;
+
+      if (!username || !password) {
+        showPopup("Missing Fields", "Username aur Password dono zaroori hain.", "error");
+        return;
+      }
+
+      const res = await apiCall("addUser", {
+        newUser: { fullName, username, password, role, associateId, stationId }
+      });
+      if (!res || !res.success) {
+        showPopup("Error", (res && res.error) || "User add nahi ho paaya.", "error");
+        return;
+      }
+      document.getElementById("nuFullName").value = "";
+      document.getElementById("nuUsername").value = "";
+      document.getElementById("nuPassword").value = "";
+      document.getElementById("nuAssocId").value = "";
+      closeAdminModal();
+      showPopup("User Added", res.message || "User successfully created.", "success");
+    }
+
+    async function submitNewStation() {
+      const stationName = document.getElementById("nsStationName").value.trim();
+      const spreadsheetId = document.getElementById("nsSheetId").value.trim();
+      if (!stationName) {
+        showPopup("Missing Fields", "Station Name zaroori hai.", "error");
+        return;
+      }
+      const res = await apiCall("registerStation", { stationName, spreadsheetId });
+      if (!res || !res.success) {
+        showPopup("Error", (res && res.error) || "Station add nahi ho paaya.", "error");
+        return;
+      }
+      document.getElementById("nsStationName").value = "";
+      document.getElementById("nsSheetId").value = "";
+      closeAdminModal();
+      showPopup("Station Added", "Station '" + res.stationName + "' (" + res.stationId + ") registered.", "success");
+      await refreshDashboardData(true);
     }
 
     /* Scanner & Sync */
@@ -701,8 +884,8 @@
             if (lines.length > 1) {
               const headers = lines[0].split(",").map(function(h) { return h.trim().toLowerCase(); });
               const tidIdx = headers.findIndex(function(h) { return h.indexOf("tracking") !== -1 || h.indexOf("awb") !== -1; });
-              const assocNameIdx = headers.findIndex(function(h) { return h.indexOf("associate") !== -1 && h.indexOf("id") === -1; });
-              const assocIdIdx = headers.findIndex(function(h) { return h.indexOf("associate") !== -1 && h.indexOf("id") !== -1; });
+              const assocNameIdx = headers.findIndex(function(h) { return (h.indexOf("associate") !== -1 || h.indexOf("driver") !== -1) && h.indexOf("id") === -1; });
+              const assocIdIdx = headers.findIndex(function(h) { return (h.indexOf("associate") !== -1 || h.indexOf("driver") !== -1) && h.indexOf("id") !== -1; });
               const sellerIdx = headers.findIndex(function(h) { return h.indexOf("seller") !== -1; });
               const amtIdx = headers.findIndex(function(h) { return h.indexOf("amount") !== -1 || h.indexOf("value") !== -1; });
               for (let i = 1; i < lines.length; i++) {
@@ -779,10 +962,108 @@
       }
     }
 
+    /* Excel Download (Pickup Done + BTS Status + Pending Associate Summary) */
+    function downloadExcelReport() {
+      const filtered = getFilteredParcels_();
+      if (!filtered.length) {
+        showPopup("No Data", "Download karne ke liye koi data available nahi hai.", "error");
+        return;
+      }
+
+      const shipmentRows = filtered.map(function(p) {
+        return {
+          "Tracking ID": p.trackingId || "",
+          "Pickup Associate Name": p.associateName || "Unassigned",
+          "Driver / Associate ID": p.associateId || "N/A",
+          "Seller Name": p.sellerName || "",
+          "Address": p.address || "",
+          "Value (INR)": Number(p.amount || 0),
+          "Pickup Status": p.pickupStatus || "Pickup Done",
+          "BTS Status": p.btsStatus || "Pending",
+          "Scan Time": p.scanTime || "",
+          "Upload Date": p.recordDate || "",
+          "Station": p.stationName || ""
+        };
+      });
+
+      const pendingSummary = buildPendingAssociateSummary_(filtered).map(function(a) {
+        return {
+          "Pickup Associate Name": a.name,
+          "Driver / Associate ID": a.id,
+          "Pending Shipment Count": a.count,
+          "Total Pending Value (INR)": a.value
+        };
+      });
+
+      const dateTag = selectedDateIso || serverTodayIso || "Report";
+      const fileName = "eDelivery_BTS_" + dateTag + ".xlsx";
+
+      if (typeof XLSX !== "undefined") {
+        const wb = XLSX.utils.book_new();
+        const ws1 = XLSX.utils.json_to_sheet(shipmentRows);
+        XLSX.utils.book_append_sheet(wb, ws1, "All_Shipments");
+        const ws2 = XLSX.utils.json_to_sheet(pendingSummary.length ? pendingSummary : [{ "Message": "No Pending BTS" }]);
+        XLSX.utils.book_append_sheet(wb, ws2, "Pending_Associates");
+        XLSX.writeFile(wb, fileName);
+      } else {
+        // Fallback CSV with UTF-8 BOM
+        const headers = Object.keys(shipmentRows[0]);
+        const csvLines = [headers.join(",")].concat(
+          shipmentRows.map(function(r) {
+            return headers.map(function(h) {
+              return "\"" + String(r[h] || "").replace(/"/g, "\"\"") + "\"";
+            }).join(",");
+          })
+        );
+        const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "eDelivery_BTS_" + dateTag + ".csv";
+        link.click();
+      }
+    }
+
+    function getFilteredParcels_() {
+      const q = document.getElementById("searchBox").value.trim().toUpperCase();
+      return allParcels.filter(function(p) {
+        if (!q) return true;
+        return (
+          String(p.trackingId || "").toUpperCase().indexOf(q) !== -1 ||
+          String(p.sellerName || "").toUpperCase().indexOf(q) !== -1 ||
+          String(p.associateName || "").toUpperCase().indexOf(q) !== -1 ||
+          String(p.associateId || "").toUpperCase().indexOf(q) !== -1
+        );
+      });
+    }
+
+    function buildPendingAssociateSummary_(list) {
+      const map = {};
+      for (let i = 0; i < list.length; i++) {
+        const p = list[i];
+        if (isCompletedStatusJs_(p.btsStatus)) continue;
+        const name = String(p.associateName || "Unassigned").trim() || "Unassigned";
+        const id = String(p.associateId || "N/A").trim() || "N/A";
+        const key = name.toUpperCase() + "|" + id.toUpperCase();
+        if (!map[key]) {
+          map[key] = { name: name, id: id, count: 0, value: 0 };
+        }
+        map[key].count++;
+        map[key].value += Number(p.amount || 0);
+      }
+      return Object.keys(map).map(function(k) { return map[k]; }).sort(function(a, b) {
+        return b.count - a.count;
+      });
+    }
+
     /* Dashboard Sync & Render */
     async function refreshDashboardData(forceNetwork) {
       setSyncStatusText_("Syncing...", false);
-      const res = await apiCall("getDashboardData", { forceRefresh: Boolean(forceNetwork) });
+      const reqDate = selectedDateIso || "";
+      const res = await apiCall("getDashboardData", {
+        forceRefresh: Boolean(forceNetwork),
+        targetStationId: getActiveStationId_(),
+        targetDate: reqDate
+      });
       if (!res || !res.success) {
         setSyncStatusText_("Sync failed", true);
         return null;
@@ -790,19 +1071,19 @@
 
       allParcels = Array.isArray(res.parcels) ? res.parcels : [];
       serverTodayIso = isStrictIsoDate_(res.todayDate) ? res.todayDate : "";
+      if (!selectedDateIso) {
+        selectedDateIso = res.appliedDate || serverTodayIso || "ALL";
+      }
 
-      // Strictly keep ONLY YYYY-MM-DD dates (filters out any stray names/text)
       validDatesSet = new Set();
       if (Array.isArray(res.availableDates)) {
         res.availableDates.forEach(function(d) {
           if (isStrictIsoDate_(d)) validDatesSet.add(d);
         });
       }
-      allParcels.forEach(function(p) {
-        if (isStrictIsoDate_(p.recordDate)) validDatesSet.add(p.recordDate);
-      });
 
       if (Array.isArray(res.stationsList) && res.stationsList.length > 0) {
+        stationsCache = res.stationsList;
         const stSel = document.getElementById("stationFilter");
         const prevSt = stSel.value;
         stSel.innerHTML = res.stationsList.map(function(s) {
@@ -821,18 +1102,10 @@
     }
 
     function renderDashboard() {
-      const q = document.getElementById("searchBox").value.trim().toUpperCase();
+      const filtered = getFilteredParcels_();
 
-      const filtered = allParcels.filter(function(p) {
-        if (selectedDateIso !== "ALL" && p.recordDate !== selectedDateIso) return false;
-        if (!q) return true;
-        return (
-          String(p.trackingId || "").toUpperCase().indexOf(q) !== -1 ||
-          String(p.sellerName || "").toUpperCase().indexOf(q) !== -1 ||
-          String(p.associateName || "").toUpperCase().indexOf(q) !== -1
-        );
-      });
-
+      let freshCount = 0;
+      let freshVal = 0;
       let doneCount = 0;
       let pendingCount = 0;
       let cfCount = 0;
@@ -843,6 +1116,10 @@
         const item = filtered[i];
         const amt = Number(item.amount || 0);
         totalVal += amt;
+        if (!item.isCarryForward) {
+          freshCount++;
+          freshVal += amt;
+        }
         if (isCompletedStatusJs_(item.btsStatus)) {
           doneCount++;
         } else {
@@ -852,23 +1129,42 @@
         }
       }
 
-      document.getElementById("kpiUploaded").textContent = filtered.length.toLocaleString("en-IN");
-      document.getElementById("kpiUploadedSub").textContent = "Fresh Value: ₹" + totalVal.toLocaleString("en-IN");
+      document.getElementById("kpiUploaded").textContent = freshCount.toLocaleString("en-IN");
+      document.getElementById("kpiUploadedSub").textContent = "Value: ₹" + freshVal.toLocaleString("en-IN");
       document.getElementById("kpiCarryFwd").textContent = cfCount.toLocaleString("en-IN");
-      document.getElementById("kpiTotalActive").textContent = allParcels.length.toLocaleString("en-IN");
+      document.getElementById("kpiTotalActive").textContent = filtered.length.toLocaleString("en-IN");
       document.getElementById("kpiTotalValue").textContent = "Total Value: ₹" + totalVal.toLocaleString("en-IN");
       document.getElementById("kpiBtsDone").textContent = doneCount.toLocaleString("en-IN");
       const rate = filtered.length > 0 ? ((doneCount / filtered.length) * 100).toFixed(1) : "0.0";
       document.getElementById("kpiBtsRate").textContent = rate + "% Verified";
       document.getElementById("kpiPending").textContent = pendingCount.toLocaleString("en-IN");
       document.getElementById("kpiPendingRisk").textContent = "Risk: ₹" + pendingVal.toLocaleString("en-IN");
-      document.getElementById("recordsHeaderTitle").textContent =
-        "Shipment Records (" + filtered.length.toLocaleString("en-IN") + " Active)";
 
+      // Render Pending Associate Summary
+      const pendingAssocs = buildPendingAssociateSummary_(filtered);
+      document.getElementById("pendingAssocTitle").textContent =
+        "Pending BTS — Pickup Associate Summary (" + pendingAssocs.length + " Associates)";
+      const assocBody = document.getElementById("pendingAssocBody");
+      if (pendingAssocs.length === 0) {
+        assocBody.innerHTML = "<tr><td colspan=\"4\" class=\"sub\">No pending shipments.</td></tr>";
+      } else {
+        assocBody.innerHTML = pendingAssocs.map(function(a) {
+          return "<tr>" +
+            "<td><strong>" + a.name + "</strong></td>" +
+            "<td>" + a.id + "</td>" +
+            "<td style=\"color:#f87171;font-weight:700;\">" + a.count.toLocaleString("en-IN") + "</td>" +
+            "<td>₹" + a.value.toLocaleString("en-IN") + "</td>" +
+            "</tr>";
+        }).join("");
+      }
+
+      // Render Shipment Records
+      document.getElementById("recordsHeaderTitle").textContent =
+        "Shipment Records (" + filtered.length.toLocaleString("en-IN") + ")";
       const tbody = document.getElementById("parcelsTableBody");
       const rowsToShow = filtered.slice(0, 200);
       if (rowsToShow.length === 0) {
-        tbody.innerHTML = "<tr><td colspan=\"7\" class=\"sub\">No matching records.</td></tr>";
+        tbody.innerHTML = "<tr><td colspan=\"8\" class=\"sub\">No matching records.</td></tr>";
         return;
       }
 
@@ -878,6 +1174,7 @@
         return "<tr>" +
           "<td><strong>" + (p.trackingId || "") + "</strong></td>" +
           "<td>" + (p.associateName || "") + "</td>" +
+          "<td>" + (p.associateId || "N/A") + "</td>" +
           "<td>" + (p.sellerName || "") + "</td>" +
           "<td>₹" + Number(p.amount || 0).toLocaleString("en-IN") + "</td>" +
           "<td><span class=\"" + badgeCls + "\">" + (p.btsStatus || "Pending") + "</span></td>" +
