@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#07101d" />
+  <title>eDelivery BTS Pro Master</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <!-- Accessible Toast Stack -->
+  <div id="toastStack" class="toast-stack" role="status" aria-live="polite"></div>
+
+  <!-- Confirmation & Alert Modal (<dialog>) -->
+  <dialog id="confirmDialog" class="app-dialog">
+    <div class="dialog-header">
+      <h3 id="confirmDialogTitle">Confirm Action</h3>
+      <button type="button" class="icon-btn" id="confirmDialogClose" aria-label="Close dialog">✕</button>
+    </div>
+    <p id="confirmDialogMessage" class="dialog-body"></p>
+    <div class="dialog-actions">
+      <button type="button" id="confirmDialogCancel" class="btn">Cancel</button>
+      <button type="button" id="confirmDialogOk" class="btn btn-primary">Confirm</button>
+    </div>
+  </dialog>
+
+  <!-- Change Password Modal -->
+  <dialog id="passwordDialog" class="app-dialog">
+    <form id="changePasswordForm" novalidate>
+      <div class="dialog-header">
+        <h3>Change Password</h3>
+        <button type="button" class="icon-btn" id="passwordDialogClose" aria-label="Close dialog">✕</button>
+      </div>
+      <div class="form-field">
+        <label for="cpCurrent">Current Password</label>
+        <input id="cpCurrent" type="password" autocomplete="current-password" required />
+      </div>
+      <div class="form-field">
+        <label for="cpNew">New Password (min 8 chars, letter + number)</label>
+        <input id="cpNew" type="password" autocomplete="new-password" minlength="8" required />
+      </div>
+      <div class="form-field">
+        <label for="cpConfirm">Confirm New Password</label>
+        <input id="cpConfirm" type="password" autocomplete="new-password" minlength="8" required />
+      </div>
+      <div id="cpError" class="form-error" role="alert"></div>
+      <div class="dialog-actions">
+        <button type="button" id="passwordDialogCancel" class="btn">Cancel</button>
+        <button type="submit" class="btn btn-success">Update Password</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Photo Preview Modal -->
+  <dialog id="photoPreviewDialog" class="app-dialog app-dialog-wide">
+    <div class="dialog-header">
+      <h3 id="photoPreviewTitle">Photo Proof</h3>
+      <button type="button" class="icon-btn" id="photoPreviewClose" aria-label="Close preview">✕</button>
+    </div>
+    <div id="photoPreviewBody" class="photo-preview-body"></div>
+  </dialog>
+
+  <!-- Update Shipment Status Modal -->
+  <dialog id="statusDialog" class="app-dialog">
+    <form id="shipmentStatusForm" novalidate>
+      <div class="dialog-header">
+        <h3 id="statusDialogTitle">Update Shipment Status</h3>
+        <button type="button" class="icon-btn" id="statusDialogClose" aria-label="Close dialog">✕</button>
+      </div>
+      <input type="hidden" id="statusShipmentId" />
+      <div class="form-field">
+        <label for="statusSelect">BTS Status</label>
+        <select id="statusSelect" required>
+          <option value="Pending">Pending</option>
+          <option value="BTS Done">BTS Done</option>
+          <option value="Fallback Resolved">Fallback Resolved</option>
+          <option value="Exception">Exception</option>
+          <option value="Returned">Returned</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="statusNotes">Operational Notes</label>
+        <textarea id="statusNotes" rows="3" maxlength="300" placeholder="Optional reason or remarks..."></textarea>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="statusDialogCancel" class="btn">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Status</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Login Screen -->
+  <main id="loginView" class="login-shell">
+    <section class="login-card" aria-label="Sign in">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">eD</div>
+        <div>
+          <h1 class="brand-name">eDelivery BTS Pro</h1>
+          <p class="muted-sm">Enterprise Station Operations &amp; Verification</p>
+        </div>
+      </div>
+
+      <form id="loginForm" class="login-form" novalidate>
+        <div class="form-field">
+          <label for="loginUsername">Username</label>
+          <input id="loginUsername" type="text" autocomplete="username" placeholder="Enter your username" required />
+        </div>
+        <div class="form-field">
+          <label for="loginPassword">Password</label>
+          <div class="password-wrap">
+            <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+            <button type="button" id="toggleLoginPassword" class="icon-btn" aria-label="Toggle password visibility">Show</button>
+          </div>
+        </div>
+        <button id="btnLogin" type="submit" class="btn btn-primary btn-block">Sign In</button>
+        <div id="loginError" class="form-error" role="alert"></div>
+      </form>
+
+      <div class="login-footer">
+        <span>Secured with scrypt · HttpOnly sessions · CSRF protection</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- Main Authenticated Application -->
+  <div id="appShell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">eD</div>
+        <div>
+          <div class="brand-title-row">
+            <span class="brand-name">eDelivery BTS Pro</span>
+            <span class="badge badge-success">v16.0 ENTERPRISE</span>
+          </div>
+          <div id="userMetaText" class="muted-sm">Loading session...</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="syncStatusPill" class="badge badge-success" aria-live="polite">● Online</span>
+        <button type="button" id="btnThemeToggle" class="btn btn-sm" aria-label="Toggle color theme">Theme</button>
+        <button type="button" id="btnChangePassword" class="btn btn-sm">Password</button>
+        <button type="button" id="btnLogout" class="btn btn-sm btn-danger-outline">Logout</button>
+      </div>
+    </header>
+
+    <!-- Primary Navigation Tabs -->
+    <nav class="nav-tabs" aria-label="Main modules" role="tablist">
+      <button type="button" class="nav-tab active" data-tab="overview" role="tab" aria-selected="true">Overview</button>
+      <button type="button" class="nav-tab" data-tab="scanner" role="tab" aria-selected="false">Scanner</button>
+      <button type="button" class="nav-tab" data-tab="shipments" role="tab" aria-selected="false">Shipments</button>
+      <button type="button" class="nav-tab" data-tab="reports" role="tab" aria-selected="false">Associates &amp; EOD</button>
+      <button type="button" class="nav-tab" data-tab="photos" role="tab" aria-selected="false">Photo Proofs</button>
+      <button type="button" id="navTabAdmin" class="nav-tab hidden" data-tab="admin" role="tab" aria-selected="false">Admin</button>
+    </nav>
+
+    <!-- Shared Filter Bar -->
+    <section class="filter-bar" aria-label="Station and date filters">
+      <div class="filter-controls">
+        <label class="sr-only" for="stationFilter">Station</label>
+        <select id="stationFilter"></select>
+
+        <div class="calendar-wrap">
+          <button type="button" id="btnDatePicker" class="btn" aria-haspopup="dialog" aria-expanded="false">
+            <span id="selectedDateLabel">Today</span> ▾
+          </button>
+          <div id="calendarPopup" class="calendar-popup hidden" role="dialog" aria-label="Select date">
+            <div class="cal-header">
+              <button type="button" id="calPrevBtn" class="icon-btn" aria-label="Previous month">‹</button>
+              <strong id="calMonthTitle">December 2026</strong>
+              <button type="button" id="calNextBtn" class="icon-btn" aria-label="Next month">›</button>
+            </div>
+            <div class="cal-weekdays" aria-hidden="true">
+              <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
+            </div>
+            <div id="calDaysGrid" class="cal-days"></div>
+            <div class="cal-footer">
+              <span class="muted-sm"><span class="cal-dot-inline"></span> Data available</span>
+              <button type="button" id="calTodayBtn" class="btn btn-sm">Today</button>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" id="btnAllDates" class="btn">All Dates</button>
+        <button type="button" id="btnSyncNow" class="btn btn-primary">↻ Sync</button>
+      </div>
+
+      <div class="quick-actions">
+        <label id="lblUploadMpd" class="btn btn-success file-btn hidden">
+          Upload MPD (.xlsx/.csv/.json)
+          <input id="mpdFileInput" type="file" accept=".xlsx,.csv,.json" class="sr-only" />
+        </label>
+        <button type="button" id="btnExportXlsx" class="btn">Export .xlsx</button>
+        <button type="button" id="btnExportCsv" class="btn">Export .csv</button>
+        <button type="button" id="btnManualArchive" class="btn btn-amber hidden">Archive (&gt;10k)</button>
+      </div>
+    </section>
+
+    <div id="passwordBanner" class="alert-banner alert-warn hidden" role="alert">
+      You are using a temporary bootstrap password. Please change it now for security.
+      <button type="button" id="btnBannerChangePw" class="btn btn-sm">Change Password</button>
+    </div>
+
+    <!-- TAB: Overview -->
+    <section id="tab-overview" class="tab-panel active" role="tabpanel">
+      <div class="kpi-grid">
+        <article class="kpi-card kpi-sky">
+          <div class="kpi-label">Fresh Pickup Uploaded</div>
+          <div id="kpiUploaded" class="kpi-value">0</div>
+          <div id="kpiUploadedSub" class="kpi-sub">Value: ₹0</div>
+        </article>
+        <article class="kpi-card kpi-purple">
+          <div class="kpi-label">Carry-Fwd Pending</div>
+          <div id="kpiCarryFwd" class="kpi-value">0</div>
+          <div class="kpi-sub">From previous dates</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-label">Total Loaded</div>
+          <div id="kpiTotalActive" class="kpi-value">0</div>
+          <div id="kpiTotalValue" class="kpi-sub">Total Value: ₹0</div>
+        </article>
+        <article class="kpi-card kpi-green">
+          <div class="kpi-label">BTS Verified</div>
+          <div id="kpiBtsDone" class="kpi-value">0</div>
+          <div id="kpiBtsRate" class="kpi-sub">0.0% Verified</div>
+        </article>
+        <article class="kpi-card kpi-red kpi-wide">
+          <div class="kpi-label">Pending BTS</div>
+          <div id="kpiPending" class="kpi-value">0</div>
+          <div id="kpiPendingRisk" class="kpi-sub">Risk: ₹0</div>
+        </article>
+      </div>
+
+      <div class="charts-grid">
+        <article class="panel">
+          <div class="panel-header">
+            <h2>Verification Breakdown</h2>
+            <span id="donutSubtitle" class="muted-sm">Live snapshot</span>
+          </div>
+          <div id="chartStatusDonut" class="chart-box"></div>
+        </article>
+        <article class="panel">
+          <div class="panel-header">
+            <h2>14-Day Shipment Trend</h2>
+            <span class="muted-sm">Verified vs Pending</span>
+          </div>
+          <div id="chartDailyTrend" class="chart-box"></div>
+        </article>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2 id="pendingAssocTitle">Pending BTS — Pickup Associate Summary (0)</h2>
+          <button type="button" id="btnJumpScanner" class="btn btn-sm btn-success">Open Scanner</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Pickup Associate</th>
+                <th>Driver / Associate ID</th>
+                <th>Supervisor</th>
+                <th>Pending Count</th>
+                <th>Pending Value (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="pendingAssocBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel" id="stationBreakdownPanel">
+        <div class="panel-header">
+          <h2>Station Comparison</h2>
+          <span class="muted-sm">Active shipments across stations</span>
+        </div>
+        <div id="chartStationBars" class="chart-box"></div>
+      </div>
+    </section>
+
+    <!-- TAB: Scanner -->
+    <section id="tab-scanner" class="tab-panel" role="tabpanel">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Instant Barcode Scanner</h2>
+          <label class="toggle-label">
+            <input id="fallbackToggle" type="checkbox" />
+            <span>Mark as Fallback Resolved</span>
+          </label>
+        </div>
+        <form id="scannerForm" class="scanner-form" autocomplete="off">
+          <label class="sr-only" for="manualBarcodeInput">Tracking ID Barcode</label>
+          <input id="manualBarcodeInput" type="text" placeholder="Scan barcode or enter Tracking ID and press Enter..." />
+          <button type="submit" class="btn btn-success">Scan</button>
+          <button type="button" id="btnFlushQueue" class="btn btn-primary">Sync Queue (<span id="queueCountBadge">0</span>)</button>
+        </form>
+        <div id="scanFeedbackBanner" class="scan-banner">Ready for instant barcode scanning</div>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Offline Sync Queue</h2>
+            <span class="muted-sm">UUID-idempotent</span>
+          </div>
+          <div id="offlineQueueList" class="stream-list"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Recent Server Scan Events</h2>
+            <button type="button" id="btnRefreshScans" class="btn btn-sm">Refresh</button>
+          </div>
+          <div id="recentScanList" class="stream-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: Shipments -->
+    <section id="tab-shipments" class="tab-panel" role="tabpanel">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 id="recordsHeaderTitle">Shipment Records (0)</h2>
+          <div class="table-toolbar">
+            <input id="searchBox" type="search" placeholder="Search Tracking ID, Seller, Associate..." />
+            <select id="statusFilter">
+              <option value="ALL">All Statuses</option>
+              <option value="PENDING_GROUP">Pending / Exception</option>
+              <option value="DONE_GROUP">Verified (Done/Fallback)</option>
+              <option value="Pending">Pending</option>
+              <option value="BTS Done">BTS Done</option>
+              <option value="Fallback Resolved">Fallback Resolved</option>
+              <option value="Exception">Exception</option>
+              <option value="Returned">Returned</option>
+            </select>
+            <select id="pageSizeSelect">
+              <option value="25">25 / page</option>
+              <option value="50" selected>50 / page</option>
+              <option value="100">100 / page</option>
+              <option value="200">200 / page</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><button type="button" class="sort-btn" data-sort="trackingId">Tracking ID</button></th>
+                <th><button type="button" class="sort-btn" data-sort="associateName">Associate</button></th>
+                <th><button type="button" class="sort-btn" data-sort="associateId">Driver ID</button></th>
+                <th><button type="button" class="sort-btn" data-sort="sellerName">Seller</button></th>
+                <th><button type="button" class="sort-btn" data-sort="amount">Value (₹)</button></th>
+                <th><button type="button" class="sort-btn" data-sort="btsStatus">Status</button></th>
+                <th><button type="button" class="sort-btn" data-sort="scanTime">Scan Time</button></th>
+                <th><button type="button" class="sort-btn" data-sort="recordDate">Date</button></th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="parcelsTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="pagination-bar">
+          <span id="paginationInfo" class="muted-sm">Page 1 of 1</span>
+          <div class="pagination-btns">
+            <button type="button" id="btnPrevPage" class="btn btn-sm">← Prev</button>
+            <button type="button" id="btnNextPage" class="btn btn-sm">Next →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: Associates & EOD -->
+    <section id="tab-reports" class="tab-panel" role="tabpanel">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>End-of-Day (EOD) Summary</h2>
+          <div class="table-toolbar">
+            <button type="button" id="btnRefreshEod" class="btn btn-sm">Refresh</button>
+            <button type="button" id="btnCopyEod" class="btn btn-sm btn-success">Copy Summary</button>
+            <button type="button" id="btnShareWhatsApp" class="btn btn-sm btn-primary">Share WhatsApp</button>
+          </div>
+        </div>
+        <textarea id="eodSummaryText" class="eod-box" rows="10" readonly aria-label="End of day summary"></textarea>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Associate (DA) Gate-Pass Clearance</h2>
+          <input id="daSearchInput" type="search" placeholder="Filter by associate, ID, or supervisor..." />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Associate Name</th>
+                <th>Driver ID</th>
+                <th>Supervisor</th>
+                <th>Station</th>
+                <th>Total</th>
+                <th>BTS Done</th>
+                <th>Pending</th>
+                <th>Total Value (₹)</th>
+                <th>Clearance</th>
+              </tr>
+            </thead>
+            <tbody id="daReportBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: Photo Proofs -->
+    <section id="tab-photos" class="tab-panel" role="tabpanel">
+      <div class="two-col">
+        <div class="panel" id="photoUploadPanel">
+          <div class="panel-header">
+            <h2>Upload Delivery / Exception Photo Proof</h2>
+          </div>
+          <form id="photoUploadForm" class="stack-form">
+            <div class="form-field">
+              <label for="phTrackingId">Tracking ID / AWB *</label>
+              <input id="phTrackingId" type="text" required placeholder="e.g. AWB123456" />
+            </div>
+            <div class="form-row">
+              <div class="form-field">
+                <label for="phSellerName">Seller Name</label>
+                <input id="phSellerName" type="text" placeholder="Optional" />
+              </div>
+              <div class="form-field">
+                <label for="phAmount">Value (₹)</label>
+                <input id="phAmount" type="number" min="0" step="0.01" placeholder="0" />
+              </div>
+            </div>
+            <div class="form-field">
+              <label for="phAddress">Pickup / Drop Address</label>
+              <input id="phAddress" type="text" placeholder="Optional" />
+            </div>
+            <div class="form-field">
+              <label for="phRemarks">Remarks</label>
+              <input id="phRemarks" type="text" placeholder="e.g. Packaging damaged / fallback proof" />
+            </div>
+            <div class="form-field">
+              <label for="phFile">Photo File (JPEG, PNG, WebP — max 5MB) *</label>
+              <input id="phFile" type="file" accept="image/jpeg,image/png,image/webp" required />
+            </div>
+            <button type="submit" id="btnUploadPhoto" class="btn btn-success btn-block">Upload Proof</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Photo Proof Gallery</h2>
+            <button type="button" id="btnRefreshPhotos" class="btn btn-sm">Refresh</button>
+          </div>
+          <div id="photoGalleryGrid" class="photo-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: Admin -->
+    <section id="tab-admin" class="tab-panel" role="tabpanel">
+      <div class="subtabs" role="tablist">
+        <button type="button" class="btn btn-sm btn-primary admin-subtab" data-subtab="users">Users</button>
+        <button type="button" class="btn btn-sm admin-subtab" data-subtab="stations" id="subtabStationsBtn">Stations</button>
+        <button type="button" class="btn btn-sm admin-subtab" data-subtab="archives">Archives &amp; Uploads</button>
+        <button type="button" class="btn btn-sm admin-subtab" data-subtab="audit" id="subtabAuditBtn">Audit Logs</button>
+      </div>
+
+      <!-- Subtab: Users -->
+      <div id="admin-users" class="admin-panel active">
+        <div class="two-col-wide">
+          <div class="panel">
+            <div class="panel-header"><h2>Create User Account</h2></div>
+            <form id="createUserForm" class="stack-form">
+              <div class="form-field">
+                <label for="nuFullName">Full Name *</label>
+                <input id="nuFullName" type="text" required placeholder="e.g. Rahul Sharma" />
+              </div>
+              <div class="form-field">
+                <label for="nuUsername">Username *</label>
+                <input id="nuUsername" type="text" required placeholder="e.g. rahul_scan" />
+              </div>
+              <div class="form-field">
+                <label for="nuPassword">Password * (min 8 chars, letter + number)</label>
+                <input id="nuPassword" type="password" required minlength="8" autocomplete="new-password" />
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="nuRole">Role *</label>
+                  <select id="nuRole" required></select>
+                </div>
+                <div class="form-field">
+                  <label for="nuStationId">Station *</label>
+                  <select id="nuStationId" required></select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="nuAssocId">Driver / Associate ID</label>
+                  <input id="nuAssocId" type="text" placeholder="e.g. DA102" />
+                </div>
+                <div class="form-field">
+                  <label for="nuSupervisor">Supervisor</label>
+                  <input id="nuSupervisor" type="text" placeholder="e.g. Adnan" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-success btn-block">Create User</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Managed Users</h2>
+              <button type="button" id="btnRefreshUsers" class="btn btn-sm">Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Username</th>
+                    <th>Full Name</th>
+                    <th>Role</th>
+                    <th>Station</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminUsersBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtab: Stations -->
+      <div id="admin-stations" class="admin-panel hidden">
+        <div class="two-col-wide">
+          <div class="panel">
+            <div class="panel-header"><h2>Register New Station</h2></div>
+            <form id="createStationForm" class="stack-form">
+              <div class="form-field">
+                <label for="nsStationName">Station Name *</label>
+                <input id="nsStationName" type="text" required placeholder="e.g. STVB-VARACHHA" />
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="nsCity">City</label>
+                  <input id="nsCity" type="text" placeholder="e.g. Surat" />
+                </div>
+                <div class="form-field">
+                  <label for="nsThreshold">Archive Threshold</label>
+                  <input id="nsThreshold" type="number" min="10" value="10000" />
+                </div>
+              </div>
+              <div class="form-field">
+                <label for="nsSupervisor">Default Supervisor</label>
+                <input id="nsSupervisor" type="text" placeholder="e.g. Amir" />
+              </div>
+              <div class="form-field">
+                <label for="nsExternalSheet">Legacy Sheet ID (Optional)</label>
+                <input id="nsExternalSheet" type="text" placeholder="Optional reference ID" />
+              </div>
+              <button type="submit" class="btn btn-success btn-block">Register Station</button>
+            </form>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Stations Directory</h2>
+              <button type="button" id="btnRefreshStations" class="btn btn-sm">Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Code</th>
+                    <th>City</th>
+                    <th>Threshold</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="adminStationsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtab: Archives & Uploads -->
+      <div id="admin-archives" class="admin-panel hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Archive Batches</h2>
+            <button type="button" id="btnRefreshArchives" class="btn btn-sm">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Batch Label</th>
+                  <th>Station</th>
+                  <th>Type</th>
+                  <th>Rows</th>
+                  <th>Cutoff Date</th>
+                  <th>Created</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminArchivesBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><h2>MPD Upload History</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>File</th>
+                  <th>Type</th>
+                  <th>Station</th>
+                  <th>Total</th>
+                  <th>Added</th>
+                  <th>Duplicates</th>
+                  <th>Uploaded By</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="adminUploadsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtab: Audit Logs -->
+      <div id="admin-audit" class="admin-panel hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Security &amp; Operations Audit Trail</h2>
+            <div class="table-toolbar">
+              <select id="auditSeverityFilter">
+                <option value="">All Severities</option>
+                <option value="INFO">INFO</option>
+                <option value="WARN">WARN</option>
+                <option value="CRITICAL">CRITICAL</option>
+              </select>
+              <button type="button" id="btnRefreshAudit" class="btn btn-sm">Refresh</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Severity</th>
+                  <th>Action</th>
+                  <th>Actor</th>
+                  <th>Role</th>
+                  <th>Station</th>
+                  <th>Entity</th>
+                  <th>IP</th>
+                </tr>
+              </thead>
+              <tbody id="adminAuditBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
