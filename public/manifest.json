@@ -1,0 +1,9 @@
+{
+  "name": "eDelivery BTS Pro Master",
+  "short_name": "BTS Pro",
+  "description": "Multi-station Back-to-Station parcel verification, barcode scanning, MPD ingest, reporting, and archival platform.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07101d",
+  "theme_color": "#10b981"
+}
